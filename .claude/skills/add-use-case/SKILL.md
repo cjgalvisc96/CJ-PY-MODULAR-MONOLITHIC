@@ -25,8 +25,7 @@ This read/write separation is CQRS-style — keep them in their respective folde
 - **List queries return a `Page[T]`** (`shared/application/page.py`) — `{items, total, limit,
   offset}`; the repository exposes `count(...)` next to `list(...)`, and the router serializes via
   `PageResponse[T].from_page(...)`.
-- **GET-by-id routes cache** through `presentation/api/caching.py::cached(...)` (tenant-scoped Redis
-  key, TTL), invalidated on the matching writes.
+- **GET-by-id routes cache** through `presentation/api/caching.py::cached(...)` (Redis key, TTL), invalidated on the matching writes.
 - The API is rate-limited by `presentation/api/middleware/rate_limit.py` (Redis fixed window).
 
 ## One-shot ops jobs are not CLI commands

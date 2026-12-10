@@ -58,11 +58,9 @@ Runs on pushes and PRs to `main`. After `uv sync` it runs, in order:
 5. `task test:coverage` — unit + integration at the **≥ 97 %** gate
 
 **No PostgreSQL or Docker is needed.** The suite is unit + integration only: the integration tier runs
-on throwaway SQLite, and the RLS isolation test **self-skips** when `TEST_DATABASE_URL` is unset (it
-cannot run on SQLite — see [Testing](../development/testing.md)). The FastAPI presentation layer is
+on throwaway SQLite (see [Testing](../development/testing.md)). The FastAPI presentation layer is
 covered by pure-unit tests that call handlers/middleware directly, so coverage holds at ≥ 97 % without
-a live app or database. `concurrency` cancels superseded `ci` runs per ref. Prove tenant isolation by
-running the suite against a real Postgres locally (`TEST_DATABASE_URL=… task test:integration`).
+a live app or database. `concurrency` cancels superseded `ci` runs per ref.
 
 ### `terraform` job — app cloud resources on floci
 

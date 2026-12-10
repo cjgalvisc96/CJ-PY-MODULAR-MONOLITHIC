@@ -25,7 +25,7 @@ async def create_task(
 ) -> TaskResponse:
     command = container.tasks.create_task_command()
     async with uow.begin():
-        result = await command.execute(ctx.tenant_id, payload.to_input())
+        result = await command.execute(payload.to_input())
     return TaskResponse.from_output(result)
 
 
@@ -60,7 +60,7 @@ async def get_task(
             return TaskResponse.from_output(await query.execute(task_id))
 
     cache = container.shared.cache()
-    return await cached(cache, "tasks", f"{ctx.tenant_id}:{task_id}", TaskResponse, produce)
+    return await cached(cache, "tasks", str(task_id), TaskResponse, produce)
 
 
 @router.patch("/{task_id}", response_model=TaskResponse)
@@ -74,7 +74,7 @@ async def update_task(
     command = container.tasks.update_task_command()
     async with uow.begin():
         result = await command.execute(task_id, payload.to_input())
-    await container.shared.cache().invalidate("tasks", f"{ctx.tenant_id}:{task_id}")
+    await container.shared.cache().invalidate("tasks", str(task_id))
     return TaskResponse.from_output(result)
 
 
@@ -88,5 +88,5 @@ async def complete_task(
     command = container.tasks.complete_task_command()
     async with uow.begin():
         result = await command.execute(task_id)
-    await container.shared.cache().invalidate("tasks", f"{ctx.tenant_id}:{task_id}")
+    await container.shared.cache().invalidate("tasks", str(task_id))
     return TaskResponse.from_output(result)

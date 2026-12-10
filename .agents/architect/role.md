@@ -35,7 +35,7 @@ structural change is sound.
   architecture decision, not expedience.
 - Allow a context to import another's internals, or allow cross-layer imports outside
   `container.py`.
-- Approve application-layer filtering as the tenancy boundary in place of RLS.
+- Approve an endpoint that bypasses Keycloak authentication.
 - Take over implementation or test authoring — those belong to the Developer and Tester.
 
 ## Conventions enforced

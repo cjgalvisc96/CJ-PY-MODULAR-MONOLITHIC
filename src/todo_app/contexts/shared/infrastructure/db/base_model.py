@@ -1,4 +1,4 @@
-"""Shared SQLAlchemy declarative base for tenant-owned tables."""
+"""Shared SQLAlchemy declarative base."""
 
 import uuid
 from datetime import datetime
@@ -12,12 +12,11 @@ class Base(DeclarativeBase):
 
 
 class BaseModel(Base):
-    """Abstract base carrying cross-cutting columns for tenant-owned tables."""
+    """Abstract base carrying the cross-cutting columns (id, audit, soft delete)."""
 
     __abstract__ = True
 
     id: Mapped[uuid.UUID] = mapped_column(Uuid, primary_key=True, default=uuid.uuid4)
-    tenant_id: Mapped[uuid.UUID] = mapped_column(Uuid, nullable=False, index=True)
 
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False

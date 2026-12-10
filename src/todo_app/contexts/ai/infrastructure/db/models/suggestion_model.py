@@ -5,7 +5,7 @@ from todo_app.contexts.shared.infrastructure.db.base_model import BaseModel
 
 
 class AiSuggestionModel(BaseModel):
-    """Persisted AI suggestion history — tenant-isolated, RLS-covered like the rest."""
+    """Persisted AI suggestion history."""
 
     __tablename__ = "ai_suggestions"
 

@@ -40,8 +40,6 @@ bind each pod to its scoped role.
   breached AI pod cannot touch the database or read arbitrary secrets.
 - **Positive — auditable.** Each role is a small, independently reviewable Terraform module; Trivy
   scans confirm no role grants broader-than-scoped permissions.
-- **Positive — defense-in-depth with tenancy.** Even within the database, RLS (see
-  [ADR-0003](0003-rls-over-app-layer-tenancy.md)) scopes data by tenant; IAM scopes by workload.
 - **Negative — more roles to maintain.** Every new workload needs its own role and service account,
   which is more Terraform than a single shared role — accepted as the cost of least privilege.
 - **Negative — IRSA setup required.** The cluster must have the OIDC provider and trust

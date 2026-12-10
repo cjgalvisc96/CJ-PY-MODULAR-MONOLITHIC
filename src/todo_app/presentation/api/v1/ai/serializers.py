@@ -19,7 +19,6 @@ class GenerateSuggestionRequest(BaseModel):
 
 class SuggestionResponse(BaseModel):
     id: UUID
-    tenant_id: UUID
     status: str
     prompt: str
     response: str | None

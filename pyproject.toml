@@ -1,7 +1,7 @@
 [project]
 name = "todo-app"
 version = "0.1.0"
-description = "Modular-monolith TODO service (DDD, multi-tenant, Keycloak SSO + Amazon Bedrock)"
+description = "Modular-monolith TODO service (DDD, Keycloak SSO + Amazon Bedrock)"
 readme = "README.md"
 requires-python = ">=3.14"
 authors = [{ name = "Cristian Galvis", email = "cjgalvisc@unal.edu.co" }]
@@ -93,8 +93,7 @@ asyncio_mode = "auto"
 testpaths = ["tests"]
 pythonpath = ["src"]
 # Parallel by default (4 workers via pytest-xdist); --dist loadscope keeps each
-# test module on one worker (module-scoped fixtures + serializes the RLS module
-# against its shared Postgres). Order is randomized each run by pytest-randomly.
+# test module on one worker (module-scoped fixtures). Order is randomized each run by pytest-randomly.
 # Override per-run with e.g. `-n0` (serial, for debugging) or `-n auto`.
 addopts = "-q -n 4 --dist loadscope"
 

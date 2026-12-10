@@ -1,4 +1,3 @@
-from todo_app.contexts.shared.domain.value_objects.tenant_id import TenantId
 from todo_app.contexts.tasks.domain.entities.task import OwnerId, Task
 from todo_app.contexts.tasks.domain.value_objects.task_id import TaskId
 from todo_app.contexts.tasks.domain.value_objects.task_status import TaskStatus
@@ -10,7 +9,6 @@ class TaskMapper:
     def to_entity(model: TaskModel) -> Task:
         return Task(
             id=TaskId(model.id),
-            tenant_id=TenantId(model.tenant_id),
             owner_id=OwnerId(model.owner_id),
             title=model.title,
             description=model.description,
@@ -22,7 +20,6 @@ class TaskMapper:
     def to_model(entity: Task) -> TaskModel:
         return TaskModel(
             id=entity.id.value,
-            tenant_id=entity.tenant_id.value,
             owner_id=entity.owner_id.value,
             title=entity.title,
             description=entity.description,

@@ -39,6 +39,5 @@ Model **AI as its own bounded context** (`ai`), a peer to `users` and `tasks`:
 - **Negative — more structure.** AI is a full context (domain/application/infrastructure/container)
   rather than a function call, which is more scaffolding for a small feature — accepted because it
   contains the AWS blast radius and keeps the other contexts pure.
-- **Open question.** Whether suggestions are persisted (adding a tenant-isolated `AiSuggestionModel`
-  + RLS policy) or ephemeral, and whether generation runs inline or via background dispatch, are
+- **Open question.** Whether suggestions are persisted (adding an `AiSuggestionModel`) or ephemeral, and whether generation runs inline or via background dispatch, are
   tracked as open questions in the root planning docs (`copier-plan.md`).

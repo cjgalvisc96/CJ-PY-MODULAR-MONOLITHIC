@@ -66,8 +66,8 @@ services:
     restart: "no"
 
   # Keycloak SSO (dev mode). Imports the `todo` realm: the todo-api client, the
-  # admin/member realm roles and the seed users (password: changeme), each with a
-  # tenant_id attribute mapped into the access token. Admin console: admin/admin.
+  # admin/member realm roles and the seed users (password: changeme).
+  # Admin console: admin/admin.
   keycloak:
     image: quay.io/keycloak/keycloak:26.0
     container_name: todo-app-keycloak

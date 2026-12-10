@@ -10,11 +10,11 @@
     "realm": [
       {
         "name": "admin",
-        "description": "Tenant administrators: full management within their tenant."
+        "description": "Administrators: full management."
       },
       {
         "name": "member",
-        "description": "Standard members: day-to-day TODO operations within their tenant."
+        "description": "Standard members: day-to-day TODO operations."
       }
     ]
   },
@@ -27,25 +27,14 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": true,
       "redirectUris": [
-        "http://localhost:8000/*"
+        "http://localhost:8000/*",
+        "http://todo-app.dev.local/*",
+        "http://todo-app.prod.local/*"
       ],
       "webOrigins": [
         "+"
       ],
       "protocolMappers": [
-        {
-          "name": "tenant_id",
-          "protocol": "openid-connect",
-          "protocolMapper": "oidc-usermodel-attribute-mapper",
-          "config": {
-            "user.attribute": "tenant_id",
-            "claim.name": "tenant_id",
-            "jsonType.label": "String",
-            "access.token.claim": "true",
-            "id.token.claim": "true",
-            "userinfo.token.claim": "true"
-          }
-        },
         {
           "name": "todo-api-audience",
           "protocol": "openid-connect",
@@ -56,7 +45,10 @@
             "id.token.claim": "false"
           }
         }
-      ]
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      }
     }
   ],
   "users": [
@@ -67,11 +59,6 @@
       "lastName": "Admin",
       "enabled": true,
       "emailVerified": true,
-      "attributes": {
-        "tenant_id": [
-          "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
-        ]
-      },
       "realmRoles": [
         "admin"
       ],
@@ -90,11 +77,6 @@
       "lastName": "Member",
       "enabled": true,
       "emailVerified": true,
-      "attributes": {
-        "tenant_id": [
-          "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
-        ]
-      },
       "realmRoles": [
         "member"
       ],
@@ -113,11 +95,6 @@
       "lastName": "Owner",
       "enabled": true,
       "emailVerified": true,
-      "attributes": {
-        "tenant_id": [
-          "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
-        ]
-      },
       "realmRoles": [
         "admin"
       ],
@@ -129,17 +106,5 @@
         }
       ]
     }
-  ],
-  "components": {
-    "org.keycloak.userprofile.UserProfileProvider": [
-      {
-        "providerId": "declarative-user-profile",
-        "config": {
-          "kc.user.profile.config": [
-            "{\"attributes\":[{\"name\":\"username\",\"displayName\":\"${username}\",\"validations\":{\"length\":{\"min\":3,\"max\":255}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]}},{\"name\":\"email\",\"displayName\":\"${email}\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]}},{\"name\":\"firstName\",\"displayName\":\"${firstName}\",\"validations\":{\"length\":{\"max\":255}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]}},{\"name\":\"lastName\",\"displayName\":\"${lastName}\",\"validations\":{\"length\":{\"max\":255}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\",\"user\"]}},{\"name\":\"tenant_id\",\"displayName\":\"Tenant ID\",\"required\":{\"roles\":[\"user\"]},\"permissions\":{\"view\":[\"admin\"],\"edit\":[\"admin\"]}}]}"
-          ]
-        }
-      }
-    ]
-  }
+  ]
 }

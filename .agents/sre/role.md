@@ -13,9 +13,8 @@ stack, and the operational posture that keeps the service healthy and debuggable
   dashboards (`observability/grafana/dashboards/`): request latency, error rate, DB pool
   saturation, cache hit rate.
 - Define SLOs and alerting on the golden signals; own on-call runbooks and incident response.
-- Watch reliability risks: DB connection pool saturation, RLS-driven fail-closed behavior (a missing
-  `app.tenant_id` yields zero rows), cache health, and Bedrock latency/error budgets.
-- Logs are structured JSON (`core/logging.py`): one object per line carrying request id, tenant,
+- Watch reliability risks: DB connection pool saturation, cache health, and Bedrock latency/error budgets.
+- Logs are structured JSON (`core/logging.py`): one object per line carrying request id,
   method/path/status/latency — ready for a log pipeline alongside the OTel traces.
 
 ## Inputs
@@ -31,8 +30,7 @@ stack, and the operational posture that keeps the service healthy and debuggable
 
 ## Boundaries — the SRE role must NOT
 
-- Disable or weaken tenant isolation (RLS) or auth to "fix" an availability issue — fail closed is
-  correct; a tenant seeing another tenant's data is never an acceptable mitigation.
+- Disable or weaken authentication to "fix" an availability issue — fail closed is correct.
 - Add instrumentation that violates layer purity (e.g. telemetry leaking infrastructure concerns
   into the domain).
 - Broaden IAM/IRSA scopes or alter application contracts to ease operations.
@@ -44,5 +42,5 @@ stack, and the operational posture that keeps the service healthy and debuggable
   one trace in Grafana/Tempo.
 - Observability respects the architecture: instrumentation is wired in `core/telemetry.py`, not
   scattered into domain/application code.
-- Reliability practices honor the tenancy and IAM model — RLS as the data boundary, least-privilege
+- Reliability practices honor the auth and IAM model — Keycloak-verified requests, least-privilege
   IRSA per workload.

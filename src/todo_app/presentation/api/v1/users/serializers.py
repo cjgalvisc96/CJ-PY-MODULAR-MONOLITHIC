@@ -22,7 +22,6 @@ class ChangeRoleRequest(BaseModel):
 
 class UserResponse(BaseModel):
     id: UUID
-    tenant_id: UUID
     email: str
     full_name: str
     role: str

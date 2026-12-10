@@ -5,9 +5,8 @@ codebase is organized into bounded contexts (`users`, `tasks`, `ai`, `shared`), 
 a full vertical slice — `domain → application → infrastructure → container.py` — composed at a
 single root `ApplicationContainer`.
 
-The system is multi-tenant. Tenant identity flows from a **Keycloak SSO** JWT claim, through a
-request-scoped session variable, down to **PostgreSQL Row-Level Security** — which is the actual
-enforcement boundary, not application-layer filtering. AI features (e.g. task suggestions) live in
+Users sign in through **Keycloak SSO**; the API verifies the access token and authorizes by
+realm role. AI features (e.g. task suggestions) live in
 their own `ai` context behind an `LlmClient` port, implemented by an **Amazon Bedrock** adapter.
 
 ## What to read next
@@ -15,7 +14,7 @@ their own `ai` context behind an `LlmClient` port, implemented by an **Amazon Be
 - [Architecture Overview](architecture/overview.md) — the big picture and a context/layer diagram.
 - [Bounded Contexts](architecture/bounded-contexts.md) — isolation rules and cross-context ports.
 - [Layering](architecture/layering.md) — the dependency direction and how it is enforced.
-- [Multi-Tenancy](architecture/multi-tenancy.md) — the Keycloak → session var → RLS chain.
+- [Authentication](architecture/authentication.md) — Keycloak SSO, roles and Swagger login.
 - [AI Context](architecture/ai-context.md) — the `LlmClient` port and Bedrock adapter.
 - [Decision Records](adr/index.md) — why the system is built the way it is.
 - [Development Setup](development/setup.md) — get a local environment running.
@@ -69,8 +68,8 @@ These hold everywhere in the codebase and are enforced by tooling, not conventio
   cross-context access goes through explicit ports wired at the root `ApplicationContainer`.
 - **Presentation purity**: `api/` and `cli/` contain no business logic — they call
   `application/` use cases only.
-- **Tenancy boundary**: PostgreSQL RLS, not application `WHERE` filters.
+- **Authentication**: every endpoint requires a Keycloak token; admin operations require the
+  `admin` role.
 - **IAM**: one least-privilege IRSA role per workload.
 
-The full design is described in the repository's root planning docs — `enterpise-plan.md` and
-`copier-plan.md`.
+The full design is described in the repository's root planning docs — `copier-plan.md`.

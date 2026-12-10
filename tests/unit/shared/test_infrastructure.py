@@ -1,22 +1,15 @@
 """Unit tests for shared infrastructure primitives (with fakes — no real I/O)."""
 
 from contextlib import asynccontextmanager
-from uuid import uuid4
 
 import pytest
 
-from todo_app.contexts.shared.application.request_context import (
-    RequestContext,
-    bind_context,
-    current_context,
-    require_context,
-)
+from todo_app.contexts.shared.application.request_context import RequestContext
 from todo_app.contexts.shared.domain.events.base import DomainEvent
 from todo_app.contexts.shared.domain.value_objects.identifier import EntityId
 from todo_app.contexts.shared.infrastructure.cache.redis_cache import RedisCache
 from todo_app.contexts.shared.infrastructure.db.scoped_session import current_session
 from todo_app.contexts.shared.infrastructure.db.session import Database
-from todo_app.contexts.shared.infrastructure.db.tenant_context import bind_tenant, is_postgres
 from todo_app.contexts.shared.infrastructure.db.unit_of_work import UnitOfWork
 from todo_app.contexts.shared.infrastructure.messaging.in_memory_bus import (
     InMemoryEventPublisher,
@@ -24,15 +17,10 @@ from todo_app.contexts.shared.infrastructure.messaging.in_memory_bus import (
 
 
 # --- request context ---------------------------------------------------------
-async def test_request_context_bind_and_require():
-    assert current_context() is None
-    with pytest.raises(RuntimeError):
-        require_context()
-    ctx = RequestContext(tenant_id=uuid4(), roles=frozenset({"admin"}))
-    with bind_context(ctx):
-        assert require_context() is ctx
-        assert ctx.has_role("admin")
-    assert current_context() is None
+def test_request_context_roles():
+    ctx = RequestContext(roles=frozenset({"admin"}))
+    assert ctx.has_role("admin")
+    assert not ctx.has_role("member")
 
 
 def test_entity_id_str():
@@ -111,33 +99,7 @@ async def test_database_ping_session_and_rollback():
     await db.dispose()
 
 
-# --- tenant context (fake session) -------------------------------------------
-class _FakeDialect:
-    name = "postgresql"
-
-
-class _FakeBind:
-    dialect = _FakeDialect()
-
-
-class _FakeSession:
-    def __init__(self):
-        self.bind = _FakeBind()
-        self.executed: list = []
-
-    async def execute(self, stmt, params=None):
-        self.executed.append((str(stmt), params))
-
-
-async def test_bind_tenant_issues_set_local():
-    session = _FakeSession()
-    tid = uuid4()
-    await bind_tenant(session, tid)
-    assert session.executed and session.executed[0][1] == {"tid": str(tid)}
-    assert is_postgres(session) is True
-
-
-# --- unit of work postgres branch (fakes) ------------------------------------
+# --- unit of work (fakes) -----------------------------------------------------
 class _FakeDatabase:
     def __init__(self, session):
         self._session = session
@@ -147,13 +109,10 @@ class _FakeDatabase:
         yield self._session
 
 
-async def test_unit_of_work_binds_tenant_on_postgres():
-    from todo_app.contexts.shared.infrastructure.db.scoped_session import current_session
-
-    session = _FakeSession()
+async def test_unit_of_work_scopes_the_current_session():
+    session = object()
     uow = UnitOfWork(_FakeDatabase(session))
-    tid = uuid4()
-    async with uow.begin(tid):
+    async with uow.begin():
         assert current_session() is session
-    # SET LOCAL app.tenant_id was issued for the postgres session
-    assert any(params == {"tid": str(tid)} for _, params in session.executed)
+    with pytest.raises(RuntimeError):
+        current_session()

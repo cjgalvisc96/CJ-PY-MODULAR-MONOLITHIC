@@ -5,7 +5,6 @@ import pytest
 from todo_app.contexts.shared.domain.exceptions import DomainValidationError
 from todo_app.contexts.shared.domain.value_objects.email import Email
 from todo_app.contexts.shared.domain.value_objects.identifier import EntityId
-from todo_app.contexts.shared.domain.value_objects.tenant_id import TenantId
 
 
 class TestEmail:
@@ -36,6 +35,3 @@ class TestEntityId:
     def test_requires_uuid(self):
         with pytest.raises(DomainValidationError):
             EntityId("nope")  # type: ignore[arg-type]
-
-    def test_tenant_id_is_entity_id(self):
-        assert isinstance(TenantId.generate(), EntityId)

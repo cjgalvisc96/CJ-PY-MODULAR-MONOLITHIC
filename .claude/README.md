@@ -9,9 +9,9 @@ re-deriving the architecture each session.
 ```
 .claude/
 ├── rules/
-│   ├── architecture.md     # hard architectural rules (layering, isolation, tenancy, IAM)
+│   ├── architecture.md     # hard architectural rules (layering, isolation, auth, IAM)
 │   ├── coding-style.md     # ruff/typing/naming, SOLID/DRY/KISS/YAGNI
-│   └── testing.md          # coverage ≥ 97%, fakes for ports, RLS needs Postgres
+│   └── testing.md          # coverage ≥ 97%, fakes for ports
 ├── skills/
 │   ├── add-bounded-context/SKILL.md   # how to add a new bounded context
 │   └── add-use-case/SKILL.md          # how to add a command/query use case
@@ -38,5 +38,5 @@ Tester owns the testing rule.
 ## Source of truth
 
 These files summarize and operationalize the design described in the `docs/` site and the root
-planning docs (`enterpise-plan.md`, `copier-plan.md`). Where this directory and the design docs ever
+planning docs (`copier-plan.md`). Where this directory and the design docs ever
 disagree, the design docs win and these files should be updated.

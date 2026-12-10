@@ -34,8 +34,7 @@ typed, well-tested code that passes the quality and architecture gates without l
 - Reverse the dependency direction (`domain → application → infrastructure`) or import across layers
   outside `container.py`.
 - Put business logic in `api/` or `cli/`, or make serializers depend on DB models.
-- Replace RLS with application-layer tenant filtering as the enforcement boundary, or bypass the
-  `SET LOCAL app.tenant_id` tenant-binding path.
+- Add an endpoint that skips the `get_request_context` authentication dependency.
 - Change an import-linter contract to make a violation pass — that is the Architect's call.
 - Broaden an IAM/IRSA role to "make it work."
 

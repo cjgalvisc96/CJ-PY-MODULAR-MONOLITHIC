@@ -1,18 +1,11 @@
 from typing import TYPE_CHECKING
-from uuid import uuid4
 
-import pytest
 import pytest_asyncio
 
 from tests.support.containers import build_sqlite_container
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
-
-
-@pytest.fixture
-def tenant_id():
-    return uuid4()
 
 
 @pytest_asyncio.fixture

@@ -7,7 +7,7 @@ from todo_app.contexts.shared.domain.exceptions import (
 
 
 class TaskNotFoundError(EntityNotFoundError):
-    """No task with the given id exists in the current tenant scope."""
+    """No task with the given id exists."""
 
     def __init__(self, identifier: object) -> None:
         super().__init__("Task", identifier)

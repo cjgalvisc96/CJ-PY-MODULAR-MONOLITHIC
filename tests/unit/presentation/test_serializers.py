@@ -42,7 +42,6 @@ def test_update_task_request_to_input_defaults_to_none():
 def test_task_response_from_output():
     out = TaskOutput(
         id=uuid4(),
-        tenant_id=uuid4(),
         owner_id=uuid4(),
         title="T",
         description="D",
@@ -51,7 +50,7 @@ def test_task_response_from_output():
     )
     resp = TaskResponse.from_output(out)
     assert resp.id == out.id
-    assert resp.tenant_id == out.tenant_id
+    assert resp.owner_id == out.owner_id
     assert resp.owner_id == out.owner_id
     assert resp.status == "pending"
 
@@ -72,7 +71,6 @@ def test_register_user_request_defaults_to_member():
 def test_user_response_from_output():
     out = UserOutput(
         id=uuid4(),
-        tenant_id=uuid4(),
         email="u@acme.example.com",
         full_name="U",
         role="member",
@@ -95,7 +93,6 @@ def test_generate_suggestion_request_to_input_drops_background_flag():
 def test_suggestion_response_from_output():
     out = SuggestionOutput(
         id=uuid4(),
-        tenant_id=uuid4(),
         status="completed",
         prompt="p",
         response="r",

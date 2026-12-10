@@ -113,7 +113,7 @@ tasks:
       - "{{.PY}} pytest tests/unit"
 
   test:integration:
-    desc: Run the integration suite (DB-level; RLS test needs TEST_DATABASE_URL)
+    desc: Run the integration suite (repositories against SQLite)
     cmds:
       - "{{.PY}} pytest tests/integration"
 
@@ -624,7 +624,7 @@ tasks:
         echo "aurora ready"
 
   atlas:migrate:
-    desc: 'Apply pending Atlas migrations to the running Postgres (creates tables + RLS)'
+    desc: 'Apply pending Atlas migrations to the running Postgres (creates and migrates tables)'
     preconditions:
       - sh: command -v docker
         msg: "Docker not found. Install: https://docs.docker.com/engine/install/"
@@ -682,7 +682,7 @@ tasks:
       - '{{.SHOT}} {{.API_URL | default "http://localhost:8000"}}/docs {{.OUT}}/api-swagger.png'
       - '{{.SHOT}} http://127.0.0.1:8001/ {{.OUT}}/docs-home.png'
       - '{{.SHOT}} http://127.0.0.1:8001/architecture/overview/ {{.OUT}}/docs-architecture.png'
-      - '{{.SHOT}} http://127.0.0.1:8001/architecture/multi-tenancy/ {{.OUT}}/docs-multi-tenancy.png'
+      - '{{.SHOT}} http://127.0.0.1:8001/architecture/authentication/ {{.OUT}}/docs-authentication.png'
 
   aurora:cli:
     desc: 'Open a psql shell on the floci Aurora (Postgres) backing'

@@ -2,12 +2,11 @@
 
 The test suite is a **test pyramid**, applied per bounded context (`users`, `tasks`, `ai`,
 `shared`). Every tier covers happy paths, edge cases, and error scenarios. It is run with `pytest`,
-using `aiosqlite` where a lightweight in-process database suffices and real PostgreSQL where RLS
-must be exercised.
+using `aiosqlite` as a lightweight in-process database for the integration tier.
 
 ```mermaid
 flowchart TB
-    INT["integration — ~10%<br/>real repositories + DB; RLS isolation test"]
+    INT["integration — ~10%<br/>real repositories + DB"]
     UNIT["unit — bulk<br/>domain + use cases + presentation, via in-memory fakes"]
     ARCH["architecture — import-linter<br/>layer + context boundary contracts"]
     UNIT --> INT
@@ -23,30 +22,13 @@ flowchart TB
   no running app, HTTP client, or database. The `ai` context uses a **fake `LlmClient`**; there are
   **no live Bedrock calls** in this tier.
 - **Integration** (`tests/integration/`) — ~10% of the suite. Repository and DB-level tests using
-  real repository implementations. Includes the **RLS isolation test** (below).
+  real repository implementations.
 - **Architecture** (`tests/architecture/`) — `import-linter`-backed tests asserting layer
   boundaries and context isolation, including the rule that only `container.py` may import across
   all three layers of a context. See [Governance](governance.md).
 
 There is **no separate end-to-end/HTTP tier**: the API surface is exercised at the unit level by
 direct handler invocation, which keeps the whole suite **Postgres- and Docker-free** in CI.
-
-## The RLS isolation test (needs real Postgres)
-
-The cornerstone integration test asserts that a query run under **one** tenant's session variable
-returns **zero** rows belonging to another tenant — even with an **unfiltered** query. This proves
-that tenancy is enforced by the database (RLS), not by application `WHERE` clauses (see
-[Multi-Tenancy](../architecture/multi-tenancy.md)).
-
-Because Row-Level Security is a PostgreSQL feature, this test **cannot** run against SQLite. It
-requires a real Postgres instance, configured via:
-
-```
-TEST_DATABASE_URL=postgresql+asyncpg://<user>:<pass>@<host>:<port>/<db>
-```
-
-With `task docker:up` running, the floci Aurora datastore is exposed on the host, so point
-`TEST_DATABASE_URL` at `postgresql+asyncpg://todo:todopassword@localhost:5432/todo`.
 
 ## Coverage gate
 

@@ -42,16 +42,15 @@ tokens, configured by `KEYCLOAK_URL`, `KEYCLOAK_REALM`, `KEYCLOAK_CLIENT_ID` and
 `KEYCLOAK_ISSUER`; it holds no client secret.
 
 - **Realm as code** — `infra/k8s/dependencies/base/keycloak/todo-realm.json` defines the `todo`
-  realm: the `todo-api` client, the `admin` / `member` realm roles, the mapper that puts the
-  `tenant_id` user attribute into the access token, and the demo users.
+  realm: the `todo-api` client, the `admin` / `member` realm roles, the audience
+  mapper, and the demo users.
 - **Local and lab** — docker-compose (`keycloak` service, `http://localhost:8080`) and the
   `dependencies` kustomization run Keycloak in dev mode and import that realm.
 - **Production** — point the chart's `KEYCLOAK_*` values at the organisation's Keycloak and create
-  the same client, roles and mapper there. The dev-mode deployment and its demo users are not for
+  the same client and roles there. The dev-mode deployment and its demo users are not for
   production use.
 
-This is the source of the `tenant_id` claim that drives PostgreSQL RLS — see
-[Multi-Tenancy](../architecture/multi-tenancy.md) and
+See [Authentication](../architecture/authentication.md) and
 [ADR-0007](../adr/0007-keycloak-sso-over-cognito.md).
 
 ## IAM module (least privilege via IRSA)

@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.openapi.utils import get_openapi
 from fastapi.responses import JSONResponse
 
 from todo_app.core.config import Settings, get_settings
@@ -13,6 +14,7 @@ from todo_app.presentation.api.errors import register_exception_handlers
 from todo_app.presentation.api.middleware.rate_limit import RateLimitMiddleware
 from todo_app.presentation.api.middleware.request_context_middleware import RequestContextMiddleware
 from todo_app.presentation.api.v1.ai.routers import router as ai_router
+from todo_app.presentation.api.v1.auth.routers import router as auth_router
 from todo_app.presentation.api.v1.tasks.routers import router as tasks_router
 from todo_app.presentation.api.v1.users.routers import router as users_router
 
@@ -78,8 +80,32 @@ class ApiBuilder:
             return {"service": self._settings.otel_service_name, "docs": "/docs"}
 
     def _register_routers(self, app: FastAPI) -> None:
-        for router in (users_router, tasks_router, ai_router):
+        for router in (auth_router, users_router, tasks_router, ai_router):
             app.include_router(router, prefix="/api/v1")
+
+    def _document_auth(self, app: FastAPI) -> None:
+        """Add the Keycloak OAuth2 scheme so Swagger's Authorize button logs in via SSO."""
+        oidc = f"{self._settings.keycloak_public_realm_url}/protocol/openid-connect"
+        scheme = {
+            "type": "oauth2",
+            "flows": {
+                "authorizationCode": {
+                    "authorizationUrl": f"{oidc}/auth",
+                    "tokenUrl": f"{oidc}/token",
+                    "scopes": {},
+                }
+            },
+        }
+
+        def openapi() -> dict:
+            if app.openapi_schema is None:
+                schema = get_openapi(title=app.title, version=app.version, routes=app.routes)
+                schema.setdefault("components", {})["securitySchemes"] = {"keycloak": scheme}
+                schema["security"] = [{"keycloak": []}]
+                app.openapi_schema = schema
+            return app.openapi_schema
+
+        app.openapi = openapi
 
     def _mount_metrics(self, app: FastAPI) -> None:
         """Expose Prometheus metrics at /metrics for scrape-based platforms."""
@@ -115,12 +141,17 @@ class ApiBuilder:
             version="0.1.0",
             debug=self._settings.debug,
             lifespan=self._create_lifespan(),
+            swagger_ui_init_oauth={
+                "clientId": self._settings.keycloak_client_id,
+                "usePkceWithAuthorizationCodeGrant": True,
+            },
         )
         app.state.container = self._container
         app.state.settings = self._settings
         self._configure_middleware(app)
         self._register_routes(app)
         self._register_routers(app)
+        self._document_auth(app)
         self._mount_metrics(app)
         register_exception_handlers(app)
         return app

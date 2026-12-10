@@ -64,6 +64,13 @@ class Settings(BaseSettings):
         return f"redis://{auth}{self.redis_host}:{self.redis_port}/{self.redis_db}"
 
     @property
+    def keycloak_public_realm_url(self) -> str:
+        """The realm URL as browsers and token issuers see it."""
+        return (
+            self.keycloak_issuer or f"{self.keycloak_url.rstrip('/')}/realms/{self.keycloak_realm}"
+        )
+
+    @property
     def cache_namespace_tuple(self) -> tuple[str, ...]:
         return tuple(n.strip() for n in self.cache_namespaces.split(",") if n.strip())
 

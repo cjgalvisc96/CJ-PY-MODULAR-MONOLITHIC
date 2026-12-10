@@ -14,8 +14,6 @@ from todo_app.contexts.tasks.domain.value_objects.task_status import TaskStatus
 if TYPE_CHECKING:
     from datetime import date
 
-    from todo_app.contexts.shared.domain.value_objects.tenant_id import TenantId
-
 
 class OwnerId(EntityId):
     """Opaque reference to the owning user (a UserId from the users context)."""
@@ -24,7 +22,6 @@ class OwnerId(EntityId):
 @dataclass(eq=False)
 class Task(AggregateRoot):
     id: TaskId
-    tenant_id: TenantId
     owner_id: OwnerId
     title: str
     description: str = ""
@@ -41,7 +38,6 @@ class Task(AggregateRoot):
     def create(
         cls,
         *,
-        tenant_id: TenantId,
         owner_id: OwnerId,
         title: str,
         description: str = "",
@@ -50,7 +46,6 @@ class Task(AggregateRoot):
     ) -> Task:
         task = cls(
             id=task_id or TaskId.generate(),
-            tenant_id=tenant_id,
             owner_id=owner_id,
             title=title,
             description=description,
@@ -58,7 +53,6 @@ class Task(AggregateRoot):
         )
         task.record_event(
             TaskCreated(
-                tenant_id=tenant_id.value,
                 task_id=task.id.value,
                 owner_id=owner_id.value,
                 title=task.title,
@@ -70,7 +64,7 @@ class Task(AggregateRoot):
         if self.status is TaskStatus.COMPLETED:
             return
         self.status = TaskStatus.COMPLETED
-        self.record_event(TaskCompleted(tenant_id=self.tenant_id.value, task_id=self.id.value))
+        self.record_event(TaskCompleted(task_id=self.id.value))
 
     def start(self) -> None:
         if self.status is TaskStatus.COMPLETED:

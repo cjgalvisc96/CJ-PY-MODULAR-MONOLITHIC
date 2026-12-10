@@ -82,5 +82,4 @@ None of these apply to a real EKS deploy:
   the in-cluster Postgres/Redis.
 - **Keycloak runs in-cluster** — the `dependencies` kustomization deploys it in dev
   mode with the `todo` realm imported, and `KEYCLOAK_URL` points at the `keycloak`
-  Service. The `DEBUG` dev-auth header (`x-dev-tenant`) still works as a shortcut.
-- **RLS still works** — it is pure PostgreSQL, so tenant isolation is real locally.
+  Service. The `DEBUG` dev-auth header (`x-dev-roles`) still works as a shortcut.

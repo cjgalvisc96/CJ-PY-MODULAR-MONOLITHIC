@@ -9,15 +9,11 @@ from todo_app.contexts.users.domain.value_objects.user_id import UserId
 
 if TYPE_CHECKING:
     from todo_app.contexts.shared.domain.value_objects.email import Email
-    from todo_app.contexts.shared.domain.value_objects.tenant_id import TenantId
 
 
 @dataclass(eq=False)
 class User(AggregateRoot):
-    """A user belonging to exactly one tenant."""
-
     id: UserId
-    tenant_id: TenantId
     email: Email
     full_name: str
     role: Role = Role.MEMBER
@@ -32,7 +28,6 @@ class User(AggregateRoot):
     def register(
         cls,
         *,
-        tenant_id: TenantId,
         email: Email,
         full_name: str,
         role: Role = Role.MEMBER,
@@ -40,14 +35,12 @@ class User(AggregateRoot):
     ) -> User:
         user = cls(
             id=user_id or UserId.generate(),
-            tenant_id=tenant_id,
             email=email,
             full_name=full_name.strip(),
             role=role,
         )
         user.record_event(
             UserRegistered(
-                tenant_id=tenant_id.value,
                 user_id=user.id.value,
                 email=str(email),
             )

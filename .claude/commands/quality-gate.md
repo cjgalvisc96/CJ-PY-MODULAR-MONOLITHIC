@@ -22,8 +22,7 @@ task check:quality && task check:architecture && task test:coverage
 - pyright: no new type errors.
 - vulture: no dead-code findings.
 - import-linter: all contracts satisfied (no layer or context-boundary violations).
-- coverage: **≥ 97%** overall, and the RLS isolation test passes (requires Postgres via
-  `TEST_DATABASE_URL` — see `.claude/rules/testing.md`).
+- coverage: **≥ 97%** overall (see `.claude/rules/testing.md`).
 
 ## If it fails
 

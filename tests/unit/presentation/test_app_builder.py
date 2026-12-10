@@ -2,6 +2,7 @@
 
 from types import SimpleNamespace
 
+from todo_app.core.config import Settings
 from todo_app.presentation.api.app import ApiBuilder, create_app
 
 
@@ -58,6 +59,29 @@ def test_create_app_assembles_routes_and_metadata():
     assert "/metrics" in paths
     # the three v1 routers were mounted under /api/v1
     assert any("/api/v1/tasks" in p for p in app.openapi()["paths"])
+
+
+def test_openapi_documents_keycloak_login_and_auth_endpoint():
+    settings = Settings(
+        keycloak_url="http://keycloak:8080", keycloak_issuer="http://localhost:8080/realms/todo"
+    )
+    app = create_app(settings=settings, container=_container(_DB(), _Cache()))
+    schema = app.openapi()
+    flow = schema["components"]["securitySchemes"]["keycloak"]["flows"]["authorizationCode"]
+    # the browser-facing (issuer) URL is documented, not the in-cluster one
+    assert flow["authorizationUrl"] == (
+        "http://localhost:8080/realms/todo/protocol/openid-connect/auth"
+    )
+    assert flow["tokenUrl"] == "http://localhost:8080/realms/todo/protocol/openid-connect/token"
+    assert schema["security"] == [{"keycloak": []}]
+    assert "/api/v1/auth/me" in schema["paths"]
+    assert app.openapi() is schema  # cached
+    assert app.swagger_ui_init_oauth["clientId"] == "todo-api"
+
+
+def test_public_realm_url_is_derived_when_no_issuer_is_set():
+    settings = Settings(keycloak_url="http://kc:8080/", keycloak_realm="acme", keycloak_issuer="")
+    assert settings.keycloak_public_realm_url == "http://kc:8080/realms/acme"
 
 
 async def test_lifespan_pings_on_enter_and_disposes_on_exit():

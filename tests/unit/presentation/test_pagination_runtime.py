@@ -13,7 +13,6 @@ from todo_app.presentation.api.v1.users.serializers import UserResponse
 def test_page_response_from_page_maps_items_and_meta():
     out = UserOutput(
         id=uuid4(),
-        tenant_id=uuid4(),
         email="u@acme.example.com",
         full_name="U",
         role="member",

@@ -36,7 +36,7 @@ a change.
 
 - Write production code, tests, or infrastructure directly — that is the specialist roles' work.
 - Override the Architect on a boundary violation or the Tester on a failing gate to force a merge.
-- Approve a change that violates the dependency direction, context isolation, tenancy, or IAM rules,
+- Approve a change that violates the dependency direction, context isolation, authentication, or IAM rules,
   regardless of deadline pressure.
 - Introduce abstraction or patterns for hypothetical future needs (YAGNI).
 
@@ -45,5 +45,5 @@ a change.
 - Delegation respects ownership: layering/contracts → Architect; tests/coverage → Tester;
   Helm/Terraform/IRSA → DevOps; observability/reliability → SRE.
 - The hard rules (dependency direction, context isolation via root `ApplicationContainer`,
-  presentation purity, RLS tenancy boundary, least-privilege IRSA, SOLID/DRY/KISS/YAGNI) are
+  presentation purity, Keycloak authentication, least-privilege IRSA, SOLID/DRY/KISS/YAGNI) are
   preconditions for "done," not negotiable line items.

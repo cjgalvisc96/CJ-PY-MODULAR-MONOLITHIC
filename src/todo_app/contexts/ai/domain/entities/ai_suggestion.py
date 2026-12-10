@@ -11,7 +11,6 @@ from todo_app.contexts.shared.domain.exceptions import DomainValidationError
 if TYPE_CHECKING:
     from todo_app.contexts.ai.domain.value_objects.model_identifier import ModelIdentifier
     from todo_app.contexts.ai.domain.value_objects.prompt_text import PromptText
-    from todo_app.contexts.shared.domain.value_objects.tenant_id import TenantId
 
 
 class SuggestionStatus(StrEnum):
@@ -23,7 +22,6 @@ class SuggestionStatus(StrEnum):
 @dataclass(eq=False)
 class AiSuggestion(AggregateRoot):
     id: SuggestionId
-    tenant_id: TenantId
     prompt: PromptText
     model: ModelIdentifier
     status: SuggestionStatus = SuggestionStatus.PENDING
@@ -37,14 +35,12 @@ class AiSuggestion(AggregateRoot):
     def request(
         cls,
         *,
-        tenant_id: TenantId,
         prompt: PromptText,
         model: ModelIdentifier,
         suggestion_id: SuggestionId | None = None,
     ) -> AiSuggestion:
         return cls(
             id=suggestion_id or SuggestionId.generate(),
-            tenant_id=tenant_id,
             prompt=prompt,
             model=model,
         )

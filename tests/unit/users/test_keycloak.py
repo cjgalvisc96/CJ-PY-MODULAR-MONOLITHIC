@@ -64,7 +64,6 @@ def _make_token(priv_pem, **overrides):
         "sub": str(uuid4()),
         "aud": CLIENT,
         "iss": ISSUER,
-        "tenant_id": str(uuid4()),
         "realm_access": {"roles": ["Admin", "offline_access"]},
         "email": "a@b.com",
     }
@@ -86,10 +85,9 @@ pytestmark = pytest.mark.asyncio
 
 async def test_verify_valid_token(keypair):
     priv, jwks = keypair
-    tenant = str(uuid4())
-    token = _make_token(priv, **{"tenant_id": tenant})
-    claims = await _authenticator(jwks).verify(token)
-    assert str(claims.tenant_id) == tenant
+    subject = str(uuid4())
+    claims = await _authenticator(jwks).verify(_make_token(priv, sub=subject))
+    assert str(claims.subject) == subject
     assert "admin" in claims.roles
     assert claims.email == "a@b.com"
 
@@ -102,13 +100,6 @@ async def test_jwks_is_cached(keypair):
     assert auth._http.calls == 1
 
 
-async def test_missing_tenant_claim_rejected(keypair):
-    priv, jwks = keypair
-    token = _make_token(priv, **{"tenant_id": ""})
-    with pytest.raises(InvalidTokenError):
-        await _authenticator(jwks).verify(token)
-
-
 async def test_wrong_audience_rejected(keypair):
     priv, jwks = keypair
     token = _make_token(priv, aud="someone-else")
@@ -119,7 +110,7 @@ async def test_wrong_audience_rejected(keypair):
 async def test_unknown_kid_rejected(keypair):
     priv, jwks = keypair
     token = jwt.encode(
-        {"sub": str(uuid4()), "aud": CLIENT, "iss": ISSUER, "tenant_id": str(uuid4())},
+        {"sub": str(uuid4()), "aud": CLIENT, "iss": ISSUER},
         priv,
         algorithm="RS256",
         headers={"kid": "other-kid"},
@@ -128,9 +119,9 @@ async def test_unknown_kid_rejected(keypair):
         await _authenticator(jwks).verify(token)
 
 
-async def test_malformed_tenant_uuid_rejected(keypair):
+async def test_malformed_subject_rejected(keypair):
     priv, jwks = keypair
-    token = _make_token(priv, **{"tenant_id": "not-a-uuid"})
+    token = _make_token(priv, sub="not-a-uuid")
     with pytest.raises(InvalidTokenError):
         await _authenticator(jwks).verify(token)
 

@@ -8,8 +8,6 @@ if TYPE_CHECKING:
 
 
 class UserRepository(ABC):
-    """Tenant-scoped by RLS; methods take no tenant_id since the session already carries it."""
-
     @abstractmethod
     async def add(self, user: User) -> None: ...
 

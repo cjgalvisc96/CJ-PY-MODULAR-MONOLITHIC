@@ -2,14 +2,12 @@ import pytest
 
 from todo_app.contexts.shared.domain.exceptions import DomainValidationError
 from todo_app.contexts.shared.domain.value_objects.email import Email
-from todo_app.contexts.shared.domain.value_objects.tenant_id import TenantId
 from todo_app.contexts.users.domain.entities.user import User
 from todo_app.contexts.users.domain.value_objects.role import Role
 
 
 def _register(**kw) -> User:
     defaults = {
-        "tenant_id": TenantId.generate(),
         "email": Email("a@b.com"),
         "full_name": "Ann Lee",
     }

@@ -96,13 +96,11 @@ Questions are grouped: identity, architecture toggles, infrastructure toggles, A
 
 Using a computed `include_ai` keeps every downstream `{% if include_ai %}` clean instead of repeating the membership test.
 
-### 2.3 Auth & multi-tenancy
+### 2.3 Auth
 
 | Question | Type | Default | Notes |
 |---|---|---|---|
 | `auth_provider` | str (choices) | `keycloak` | Only `keycloak` for now (matches the design). Modeled as a choice so a future `none`/other option is a non-breaking addition. |
-| `enable_rls` | bool | `true` | When true, generates `migrations/policies/*.sql`, the tenant-context session hook, and the tenant middleware. Off → single-tenant scaffold without RLS. |
-| `tenant_strategy` | str (choices) | `shared_schema_rls` | `shared_schema_rls` only, gated on `enable_rls`. `when: "{{ enable_rls }}"`. |
 
 ### 2.4 Infrastructure toggles
 
@@ -255,7 +253,6 @@ How each toggle prunes or includes parts of the tree from `project-structure.md`
 | Answer | Includes / Excludes |
 |---|---|
 | `include_ai = false` | Drops `src/{{ module_name }}/contexts/ai/`, `api/v1/ai/`, `cli/commands/ai.py`, `tests/{unit,integration}/ai/`, the `bedrock` Terraform module, the AI IAM role, and removes the `ai` sub-container wiring from `core/di/container.py.jinja`. |
-| `enable_rls = false` | Drops `migrations/policies/`, `shared/.../db/tenant_context.py`, and `api/middleware/tenant_middleware.py`; base model keeps `tenant_id` column but without RLS policies. |
 | `include_k8s = false` | Drops `infra/k8s/` entirely and the K8s rows from `infra/tests/`. |
 | `include_terraform = false` | Drops `infra/terraform/` + `infra/terragrunt/`; `cloud_modules` question is skipped (`when`). |
 | `cloud_modules` subset | Each `infra/terraform/modules/<m>/` dir is wrapped in `{% if 'm' in cloud_modules %}`. |
@@ -297,7 +294,7 @@ The template ships its own `tests/` (excluded from generated output), run in the
 
 1. **Carve the reference app into `template/`** — take the fully-built reference project and move it under `template/`, renaming the package dir to `{{ module_name }}` and adding `.jinja` to every text file that needs variable substitution.
 2. **Parameterize identity** — replace hardcoded name/slug/module/owner with variables; wire derived defaults via `includes/`.
-3. **Add conditionals outermost-first** — wrap top-level optional dirs (`infra/`, `.agents/`, `.claude/`, `observability/`) in `{% if %}` directory names, then the `ai` context, then RLS pieces.
+3. **Add conditionals outermost-first** — wrap top-level optional dirs (`infra/`, `.agents/`, `.claude/`, `observability/`) in `{% if %}` directory names, then the `ai` context.
 4. **Template the cross-cutting files** — `pyproject.toml`, `Taskfile.yml`, `docker-compose.yml`, `core/di/container.py`, Helm `values-*.yaml` — these reference many toggles and are the trickiest; test each render.
 5. **Write `copier.yml`** — questions, validators, computed values, settings, `_tasks`, `_message_*`.
 6. **Add answers file** — `template/{{ _copier_conf.answers_file }}.jinja` with the standard `{{ _copier_answers|to_nice_yaml -}}` body.

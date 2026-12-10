@@ -26,7 +26,6 @@ class UpdateTaskInput:
 @dataclass(frozen=True, slots=True)
 class TaskOutput:
     id: UUID
-    tenant_id: UUID
     owner_id: UUID
     title: str
     description: str
@@ -37,7 +36,6 @@ class TaskOutput:
     def from_entity(cls, task: Task) -> TaskOutput:
         return cls(
             id=task.id.value,
-            tenant_id=task.tenant_id.value,
             owner_id=task.owner_id.value,
             title=task.title,
             description=task.description,

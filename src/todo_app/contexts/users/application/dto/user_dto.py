@@ -19,7 +19,6 @@ class RegisterUserInput:
 @dataclass(frozen=True, slots=True)
 class UserOutput:
     id: UUID
-    tenant_id: UUID
     email: str
     full_name: str
     role: str
@@ -29,7 +28,6 @@ class UserOutput:
     def from_entity(cls, user: User) -> UserOutput:
         return cls(
             id=user.id.value,
-            tenant_id=user.tenant_id.value,
             email=str(user.email),
             full_name=user.full_name,
             role=user.role.value,

@@ -17,7 +17,6 @@ class InvalidTokenError(AuthenticationError): ...
 @dataclass(frozen=True, slots=True)
 class KeycloakClaims:
     subject: UUID
-    tenant_id: UUID
     email: str | None
     roles: frozenset[str] = field(default_factory=frozenset)
 
@@ -91,18 +90,13 @@ class KeycloakAuthenticator:
 
     @staticmethod
     def _to_claims(claims: dict) -> KeycloakClaims:
-        raw_tenant = claims.get("tenant_id")
-        if not raw_tenant:
-            raise InvalidTokenError("Missing tenant_id claim")
         roles = (claims.get("realm_access") or {}).get("roles") or []
         try:
-            tenant_id = UUID(str(raw_tenant))
             subject = UUID(str(claims["sub"]))
         except (ValueError, KeyError) as exc:
-            raise InvalidTokenError(f"Malformed identity claim: {exc}") from exc
+            raise InvalidTokenError(f"Malformed sub claim: {exc}") from exc
         return KeycloakClaims(
             subject=subject,
-            tenant_id=tenant_id,
             email=claims.get("email"),
             roles=frozenset(str(r).lower() for r in roles),
         )

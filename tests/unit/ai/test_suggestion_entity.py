@@ -7,12 +7,10 @@ from todo_app.contexts.ai.domain.entities.ai_suggestion import (
 from todo_app.contexts.ai.domain.value_objects.model_identifier import ModelIdentifier
 from todo_app.contexts.ai.domain.value_objects.prompt_text import PromptText
 from todo_app.contexts.shared.domain.exceptions import DomainValidationError
-from todo_app.contexts.shared.domain.value_objects.tenant_id import TenantId
 
 
 def _request() -> AiSuggestion:
     return AiSuggestion.request(
-        tenant_id=TenantId.generate(),
         prompt=PromptText("hello"),
         model=ModelIdentifier("m"),
     )

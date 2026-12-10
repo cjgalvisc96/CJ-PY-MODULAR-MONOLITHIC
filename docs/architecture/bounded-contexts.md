@@ -5,7 +5,7 @@ self-contained vertical slice and owns its entire stack from domain logic to per
 
 | Context  | Responsibility | Notable ports / adapters |
 |----------|----------------|--------------------------|
-| `shared` | Cross-cutting kernel: base model, value objects (`Email`, `TenantId`), domain events, DB session, tenant context, Redis cache | `base_model.py`, `session.py`, `tenant_context.py` |
+| `shared` | Cross-cutting kernel: base model, value objects (`Email`, `EntityId`), domain events, DB session, Unit of Work, Redis cache | `base_model.py`, `session.py`, `unit_of_work.py` |
 | `users`  | Identity, authentication, authorization | `UserRepository` port; Keycloak JWT/JWKS integration in `infrastructure/auth/` |
 | `tasks`  | Core TODO domain — the `Task` aggregate, status, due dates | `TaskRepository` port |
 | `ai`     | Bedrock-backed AI interactions (e.g. task suggestions) | `LlmClient` port; Bedrock adapter |
@@ -23,7 +23,7 @@ contexts/<name>/
 ```
 
 `shared` is the kernel and skips a heavy `application/` layer — it provides reusable domain
-primitives and infrastructure (DB session, tenant context, cache) that the other contexts build on.
+primitives and infrastructure (DB session, Unit of Work, cache) that the other contexts build on.
 
 ## Isolation rules
 

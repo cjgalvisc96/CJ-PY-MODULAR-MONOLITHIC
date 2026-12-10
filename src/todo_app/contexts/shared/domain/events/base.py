@@ -11,7 +11,6 @@ class DomainEvent:
 
     event_id: UUID = field(default_factory=uuid4)
     occurred_at: datetime = field(default_factory=lambda: datetime.now(UTC))
-    tenant_id: UUID | None = None
 
     @property
     def name(self) -> str:

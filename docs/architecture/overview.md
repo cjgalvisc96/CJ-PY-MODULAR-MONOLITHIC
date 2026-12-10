@@ -60,7 +60,7 @@ flowchart TB
     end
 
     subgraph Backing["Backing services"]
-        PG[("PostgreSQL<br/>+ RLS")]
+        PG[("PostgreSQL")]
         REDIS[("Redis")]
         KC["Keycloak SSO"]
         BR["Amazon Bedrock"]
@@ -85,18 +85,17 @@ reversed, and only `container.py` is allowed to import across all three layers. 
 
 ## Cross-cutting concerns
 
-- **Identity & tenancy** — a single Keycloak realm issues JWTs carrying a `tenant_id` claim and
-  realm-role claims. That `tenant_id` is bound to the DB transaction and enforced by PostgreSQL
-  Row-Level Security. See [Multi-Tenancy](multi-tenancy.md).
+- **Identity** — a single Keycloak realm issues JWTs carrying realm-role claims; the API verifies
+  them and authorizes by role. See [Authentication](authentication.md).
 - **AI** — the `ai` context depends on an `LlmClient` port; the Bedrock adapter is the only place
   that knows AWS exists. See [AI Context](ai-context.md).
-- **Persistence** — a `shared` base model standardizes soft delete (`deleted_at`), audit fields,
-  timestamps, and the `tenant_id` column on every tenant-owned table.
+- **Persistence** — a `shared` base model standardizes soft delete (`deleted_at`), audit fields
+  and timestamps.
 - **Composition** — per-context containers wired by a root `ApplicationContainer`. See
   [Bounded Contexts](bounded-contexts.md) and [ADR-0001](../adr/0001-per-context-di-containers.md).
 
 ## Why these choices
 
 The non-obvious decisions are captured as [Architecture Decision Records](../adr/index.md):
-per-context DI containers, Keycloak SSO as the identity provider, RLS over app-layer tenancy, AI as a bounded
+per-context DI containers, Keycloak SSO as the identity provider, a single-tenant data model, AI as a bounded
 context, DB init as a separate Job, and least-privilege IAM via IRSA.

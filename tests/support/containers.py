@@ -1,8 +1,7 @@
 """Build an ApplicationContainer backed by a throwaway SQLite database.
 
-Used by integration + e2e tests so repositories, the Unit of Work, and the API
-run against a real (if simpler) database. RLS is NOT exercised here — the
-dedicated RLS isolation test runs against PostgreSQL.
+Used by integration tests so repositories and the Unit of Work run against a
+real (if simpler) database.
 """
 
 from todo_app.core.config import Settings

@@ -1,9 +1,7 @@
 """Prometheus + request-context middleware, exercised by calling dispatch directly."""
 
 from types import SimpleNamespace
-from uuid import uuid4
 
-from todo_app.contexts.shared.application.request_context import RequestContext, bind_context
 from todo_app.presentation.api.metrics import (
     METRICS_PATH,
     PrometheusMiddleware,
@@ -63,9 +61,7 @@ async def test_request_context_middleware_sets_correlation_id_and_logs():
         assert request.state.request_id
         return resp
 
-    ctx = RequestContext(tenant_id=uuid4(), user_id=uuid4(), roles=frozenset({"member"}))
-    with bind_context(ctx):
-        out = await mw.dispatch(_request(headers={}), call_next)
+    out = await mw.dispatch(_request(headers={}), call_next)
     assert out is resp
     assert out.headers["x-request-id"]
 

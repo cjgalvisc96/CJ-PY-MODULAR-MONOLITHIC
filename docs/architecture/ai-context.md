@@ -63,15 +63,12 @@ Because the adapter is the sole AWS-aware component:
 ## Persisted `AiSuggestion`
 
 If suggestion history is persisted, the `ai` context adds an `AiSuggestionModel` under
-`infrastructure/db/models/` using the **same `shared` base model** as every other context — meaning
-it is tenant-isolated and covered by an RLS policy, exactly like `tasks` and `users` data. AI data
-is not a special case for tenancy; it flows through the same claim → session var → RLS chain
-described in [Multi-Tenancy](multi-tenancy.md).
+`infrastructure/db/models/` using the **same `shared` base model** as every other context.
 
 ## Exposure and security
 
 The `ai` context is surfaced through its own `presentation/api/v1/ai/` router and an `ai` CLI
-command, both going through the **same** authentication, authorization, and tenant-binding path as
+command, both going through the **same** authentication and authorization path as
 every other request. At the infrastructure level, the AI pod runs under a dedicated IRSA role
 scoped to `bedrock:InvokeModel` on specific model ARNs only — no broader Bedrock or S3 permissions.
 See [ADR-0004](../adr/0004-ai-as-bounded-context.md) and

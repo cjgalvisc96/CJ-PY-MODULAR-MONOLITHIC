@@ -1,7 +1,7 @@
 site_name: TODO App
 site_description: >-
-  A DDD modular-monolith TODO service — bounded contexts, multi-tenancy via
-  PostgreSQL RLS, and an AI context backed by Amazon Bedrock.
+  A DDD modular-monolith TODO service — bounded contexts, Keycloak SSO,
+  and an AI context backed by Amazon Bedrock.
 docs_dir: docs
 
 theme:
@@ -47,17 +47,18 @@ nav:
       - Overview: architecture/overview.md
       - Bounded Contexts: architecture/bounded-contexts.md
       - Layering: architecture/layering.md
-      - Multi-Tenancy: architecture/multi-tenancy.md
+      - Authentication: architecture/authentication.md
       - AI Context: architecture/ai-context.md
   - Decision Records:
       - Index: adr/index.md
       - 0001 Per-Context DI Containers: adr/0001-per-context-di-containers.md
       - 0002 Cognito over Keycloak (superseded): adr/0002-cognito-over-keycloak.md
-      - 0003 RLS over App-Layer Tenancy: adr/0003-rls-over-app-layer-tenancy.md
+      - 0003 RLS over App-Layer Tenancy (superseded): adr/0003-rls-over-app-layer-tenancy.md
       - 0004 AI as a Bounded Context: adr/0004-ai-as-bounded-context.md
       - 0005 DB Init as a Separate Job: adr/0005-db-init-as-separate-job.md
       - 0006 Least-Privilege IAM via IRSA: adr/0006-least-privilege-iam-irsa.md
       - 0007 Keycloak SSO over Cognito: adr/0007-keycloak-sso-over-cognito.md
+      - 0008 Single-Tenant Data Model: adr/0008-single-tenant.md
   - Development:
       - Setup: development/setup.md
       - Testing: development/testing.md

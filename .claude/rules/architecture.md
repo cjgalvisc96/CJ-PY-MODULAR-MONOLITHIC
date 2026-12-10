@@ -41,13 +41,12 @@ sits as a **sibling** to `domain/`, `application/`, and `infrastructure/` — ne
   API contract change without an explicit mapper update.
 - Both API and CLI invoke the *same* command/query classes via the same `ApplicationContainer`.
 
-## Tenancy is RLS, not app-layer filtering
+## Authentication is Keycloak, authorization is roles
 
-- Tenant context flows: Keycloak `tenant_id` claim → the `get_request_context` dependency (binds a
-  request contextvar) → the Unit of Work issues `set_config('app.tenant_id', …, local)`
-  (`shared/infrastructure/db/tenant_context.py`) → PostgreSQL RLS policies (`migrations/policies/*.sql`).
-- **RLS is the enforcement boundary.** Application-layer `WHERE tenant_id` is defense-in-depth, not
-  the source of truth. Never replace RLS with app-layer filtering.
+- Every API endpoint resolves the caller through the `get_request_context` dependency, which
+  verifies a Keycloak access token (`users/infrastructure/auth/keycloak.py`).
+- Authorization is by realm role via `require_role(...)`. The data model is single-tenant
+  (ADR-0008): there is no `tenant_id` and no Row-Level Security.
 
 ## AI behind a port
 

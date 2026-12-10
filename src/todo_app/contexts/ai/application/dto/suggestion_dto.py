@@ -16,7 +16,6 @@ class GenerateSuggestionInput:
 @dataclass(frozen=True, slots=True)
 class SuggestionOutput:
     id: UUID
-    tenant_id: UUID
     status: str
     prompt: str
     response: str | None
@@ -26,7 +25,6 @@ class SuggestionOutput:
     def from_entity(cls, suggestion: AiSuggestion) -> SuggestionOutput:
         return cls(
             id=suggestion.id.value,
-            tenant_id=suggestion.tenant_id.value,
             status=suggestion.status.value,
             prompt=str(suggestion.prompt),
             response=suggestion.response,

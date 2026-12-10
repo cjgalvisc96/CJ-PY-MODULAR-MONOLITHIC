@@ -40,7 +40,6 @@ jobs:
 
       # check:all = check:quality (ruff + pyright + vulture + coverage ≥97% over
       # unit + integration) + check:architecture (import-linter contracts).
-      # No PostgreSQL: the integration tier runs on SQLite and the RLS isolation
-      # test self-skips without TEST_DATABASE_URL.
+      # No PostgreSQL: the integration tier runs on SQLite.
       - name: Run check:all
         run: task check:all

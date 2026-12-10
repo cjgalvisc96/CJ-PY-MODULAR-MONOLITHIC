@@ -38,7 +38,6 @@ class UpdateTaskRequest(BaseModel):
 
 class TaskResponse(BaseModel):
     id: UUID
-    tenant_id: UUID
     owner_id: UUID
     title: str
     description: str

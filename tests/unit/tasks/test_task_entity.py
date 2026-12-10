@@ -3,14 +3,12 @@ from datetime import date
 import pytest
 
 from todo_app.contexts.shared.domain.exceptions import DomainValidationError
-from todo_app.contexts.shared.domain.value_objects.tenant_id import TenantId
 from todo_app.contexts.tasks.domain.entities.task import OwnerId, Task
 from todo_app.contexts.tasks.domain.value_objects.task_status import TaskStatus
 
 
 def _create(**kw) -> Task:
     defaults = {
-        "tenant_id": TenantId.generate(),
         "owner_id": OwnerId.generate(),
         "title": "Write tests",
     }

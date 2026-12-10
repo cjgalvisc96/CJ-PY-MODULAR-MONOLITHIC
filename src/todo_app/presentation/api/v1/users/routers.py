@@ -29,7 +29,7 @@ async def register_user(
 ) -> UserResponse:
     command = container.users.register_user_command()
     async with uow.begin():
-        result = await command.execute(ctx.tenant_id, payload.to_input())
+        result = await command.execute(payload.to_input())
     return UserResponse.from_output(result)
 
 
@@ -60,7 +60,7 @@ async def get_user(
             return UserResponse.from_output(await query.execute(user_id))
 
     cache = container.shared.cache()
-    return await cached(cache, "users", f"{ctx.tenant_id}:{user_id}", UserResponse, produce)
+    return await cached(cache, "users", str(user_id), UserResponse, produce)
 
 
 @router.patch("/{user_id}/role", response_model=UserResponse)
@@ -74,5 +74,5 @@ async def change_role(
     command = container.users.change_user_role_command()
     async with uow.begin():
         result = await command.execute(user_id, payload.role)
-    await container.shared.cache().invalidate("users", f"{ctx.tenant_id}:{user_id}")
+    await container.shared.cache().invalidate("users", str(user_id))
     return UserResponse.from_output(result)

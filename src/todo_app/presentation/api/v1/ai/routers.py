@@ -26,7 +26,6 @@ async def generate_suggestion(
         background_tasks.add_task(
             background.generate_suggestion_in_background,
             container,
-            ctx,
             payload.owner_id,
             payload.instruction,
         )
@@ -34,7 +33,7 @@ async def generate_suggestion(
 
     command = container.ai.generate_suggestion_command()
     async with uow.begin():
-        result = await command.execute(ctx.tenant_id, payload.to_input())
+        result = await command.execute(payload.to_input())
     return SuggestionResponse.from_output(result)
 
 

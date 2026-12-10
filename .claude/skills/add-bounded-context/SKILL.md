@@ -9,7 +9,7 @@ description: >-
 # Skill: Add a Bounded Context
 
 Use this when introducing a new top-level domain (peer to `users`, `tasks`, `ai`). A context owns a
-**full vertical slice** and must obey the layering, isolation, and tenancy rules in
+**full vertical slice** and must obey the layering and isolation rules in
 `.claude/rules/architecture.md`.
 
 ## When NOT to use this
@@ -50,19 +50,13 @@ contexts/<name>/
    repositories/ports. No ORM, no Pydantic, no framework imports.
 2. **Application** — `commands/`, `queries/`, `dto/`. Use cases take dependencies via constructor
    injection and depend only on domain interfaces.
-3. **Infrastructure** — SQLAlchemy models on the `shared` base model (so they get `tenant_id`,
-   soft delete, audit, timestamps), repository implementations, and mappers. If the context is
-   tenant-owned, add an RLS policy (next step).
+3. **Infrastructure** — SQLAlchemy models on the `shared` base model (so they get soft delete,
+   audit, timestamps), repository implementations, and mappers.
 
-### 3. Tenant isolation (if the context owns data)
+### 3. Schema migration (if the context owns data)
 
-- Models extend `shared/infrastructure/db/base_model.py` → inherit `tenant_id`.
-- Add an RLS policy under `migrations/policies/<name>_rls.sql`:
-  ```sql
-  CREATE POLICY tenant_isolation ON <table>
-    USING (tenant_id = current_setting('app.tenant_id')::uuid);
-  ```
-- Add the Atlas migration. Tenancy is enforced by RLS, not app-layer filtering.
+- Models extend `shared/infrastructure/db/base_model.py`.
+- Add the Atlas migration under `migrations/versions/` and run `task atlas:hash`.
 
 ### 4. Compose the container
 
@@ -100,8 +94,7 @@ In `pyproject.toml`, extend the contracts so the new context is covered by:
 ### 8. Tests
 
 - `tests/unit/<name>/` — domain + use cases with in-memory fakes (target 100%).
-- `tests/integration/<name>/` — repositories against a DB; RLS isolation test if tenant-owned
-  (needs Postgres, `TEST_DATABASE_URL`).
+- `tests/integration/<name>/` — repositories against a DB.
 - Ensure `tests/architecture/` covers the new context's boundaries.
 
 ## Verify
