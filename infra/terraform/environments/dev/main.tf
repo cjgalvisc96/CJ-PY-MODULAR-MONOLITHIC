@@ -31,11 +31,10 @@ locals {
     ManagedBy   = "terraform"
   }
 
-  # floci disables aurora/redis/cognito (LocalStack can't apply them); one(...) is null when count is 0.
+  # floci disables aurora/redis (LocalStack can't apply them); one(...) is null when count is 0.
   db_host                    = var.floci ? "postgres" : one(module.aurora[*].endpoint)
   db_port                    = var.floci ? 5432 : one(module.aurora[*].port)
   db_name                    = var.floci ? "todo" : one(module.aurora[*].database_name)
-  cognito_client_secret      = var.floci ? "floci-stub-cognito-secret" : one(module.cognito[*].app_client_secret)
   aurora_cluster_resource_id = var.floci ? "*" : one(module.aurora[*].cluster_resource_id)
 }
 
@@ -115,18 +114,6 @@ module "redis" {
   tags                       = local.tags
 }
 
-module "cognito" {
-  source = "../../modules/cognito"
-  count  = var.floci ? 0 : 1
-
-  name           = local.name
-  user_pool_name = "${local.name}-users"
-  domain_prefix  = var.cognito_domain_prefix
-  callback_urls  = ["https://${var.domain_name}/callback"]
-  logout_urls    = ["https://${var.domain_name}/logout"]
-  tags           = local.tags
-}
-
 module "secrets" {
   source = "../../modules/secrets-manager"
 
@@ -139,8 +126,7 @@ module "secrets" {
     port     = local.db_port
     dbname   = local.db_name
   }
-  cognito_client_secret = local.cognito_client_secret
-  tags                  = local.tags
+  tags = local.tags
 }
 
 module "eventbridge" {
@@ -219,7 +205,7 @@ module "iam" {
   aws_region                 = var.aws_region
   aws_account_id             = data.aws_caller_identity.current.account_id
 
-  api_secret_arns     = [module.secrets.db_secret_arn, module.secrets.cognito_secret_arn]
+  api_secret_arns     = [module.secrets.db_secret_arn]
   db_init_secret_arns = [module.secrets.db_secret_arn]
   bedrock_model_arns  = module.bedrock.model_arns
   eventbridge_bus_arn = module.eventbridge.bus_arn

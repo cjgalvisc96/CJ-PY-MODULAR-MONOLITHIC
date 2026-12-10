@@ -52,11 +52,12 @@ nav:
   - Decision Records:
       - Index: adr/index.md
       - 0001 Per-Context DI Containers: adr/0001-per-context-di-containers.md
-      - 0002 Cognito over Keycloak: adr/0002-cognito-over-keycloak.md
+      - 0002 Cognito over Keycloak (superseded): adr/0002-cognito-over-keycloak.md
       - 0003 RLS over App-Layer Tenancy: adr/0003-rls-over-app-layer-tenancy.md
       - 0004 AI as a Bounded Context: adr/0004-ai-as-bounded-context.md
       - 0005 DB Init as a Separate Job: adr/0005-db-init-as-separate-job.md
       - 0006 Least-Privilege IAM via IRSA: adr/0006-least-privilege-iam-irsa.md
+      - 0007 Keycloak SSO over Cognito: adr/0007-keycloak-sso-over-cognito.md
   - Development:
       - Setup: development/setup.md
       - Testing: development/testing.md

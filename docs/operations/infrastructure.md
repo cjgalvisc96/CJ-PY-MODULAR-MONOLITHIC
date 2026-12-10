@@ -16,8 +16,7 @@ Cloud infrastructure is defined with **Terraform** modules, composed per environ
 | `redis` | Cache layer |
 | `aurora` | PostgreSQL (public + private subnets) |
 | `route53` | DNS |
-| `secrets-manager` | DB credentials, Cognito client secrets — never hardcoded |
-| `cognito` | Single User Pool, app client, pre-token Lambda (injects `tenant_id` + role claims), groups for RBAC |
+| `secrets-manager` | DB credentials — never hardcoded |
 | `cdn` | Content delivery |
 | `s3` | Object storage |
 | `eventbridge` | Background/async event routing |
@@ -30,24 +29,30 @@ Cloud infrastructure is defined with **Terraform** modules, composed per environ
 
 On real AWS (`floci=false`) every module applies. On **floci** (`floci=true`) the modules that need a
 managed control plane or an AWS-only service are gated off with `count = var.floci ? 0 : 1` — `vpc`,
-`eks`, `aurora`, `redis`, `cognito`, `cdn`, `route53`, `iam` and `security-baseline`. **`vpc` and `eks` are gated off
+`eks`, `aurora`, `redis`, `cdn`, `route53`, `iam` and `security-baseline`. **`vpc` and `eks` are gated off
 because the platform (`local-gitops`) owns the Kubernetes cluster** (a k3s container that emulates
 EKS), so this app never creates one locally. What *does* apply on floci is the set of app cloud
 resources LocalStack can emulate: `ecr`, `secrets-manager`, `eventbridge`, `sqs-sns`, `s3` and
 `bedrock` (model scoping). See `infra/terraform/environments/{dev,prod}/main.tf`.
 
-## Cognito module
+## Identity (Keycloak SSO)
 
-`modules/cognito/` provisions the identity layer that backs the whole tenancy and auth chain:
+Identity is not an AWS resource, so there is no Terraform module for it. The API only verifies
+tokens, configured by `KEYCLOAK_URL`, `KEYCLOAK_REALM`, `KEYCLOAK_CLIENT_ID` and the optional
+`KEYCLOAK_ISSUER`; it holds no client secret.
 
-- `main.tf` — the User Pool and app client.
-- `groups.tf` — RBAC groups (roles) per permission tier.
-- `pre_token_lambda/` — the pre-token-generation Lambda that injects the `tenant_id` custom claim
-  and role/group claims into every issued JWT.
+- **Realm as code** — `infra/k8s/dependencies/base/keycloak/todo-realm.json` defines the `todo`
+  realm: the `todo-api` client, the `admin` / `member` realm roles, the mapper that puts the
+  `tenant_id` user attribute into the access token, and the demo users.
+- **Local and lab** — docker-compose (`keycloak` service, `http://localhost:8080`) and the
+  `dependencies` kustomization run Keycloak in dev mode and import that realm.
+- **Production** — point the chart's `KEYCLOAK_*` values at the organisation's Keycloak and create
+  the same client, roles and mapper there. The dev-mode deployment and its demo users are not for
+  production use.
 
 This is the source of the `tenant_id` claim that drives PostgreSQL RLS — see
 [Multi-Tenancy](../architecture/multi-tenancy.md) and
-[ADR-0002](../adr/0002-cognito-over-keycloak.md).
+[ADR-0007](../adr/0007-keycloak-sso-over-cognito.md).
 
 ## IAM module (least privilege via IRSA)
 
@@ -81,7 +86,7 @@ floci backs the datastores with real `postgres`/`valkey` containers on the compo
 `task docker:up` provisions that stack, then runs the **Atlas migration** and **demo-data seed** as
 one-shot init containers before the API — the same "DB init decoupled from API startup" rule as the
 Helm Job ([Deployment](deployment.md)). The managed control-plane services the cloud stacks use
-(VPC, EKS, CloudFront, Cognito, Route53) cannot run on floci and are absent locally.
+(VPC, EKS, CloudFront, Route53) cannot run on floci and are absent locally.
 
 In the [`local-gitops`](https://github.com/cjgalvisc96/local-gitops) lab it is the **per-environment
 Terragrunt stacks** (`infra/terraform/environments/{dev,prod}`, wired by `infra/terragrunt/{dev,prod}`)

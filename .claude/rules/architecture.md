@@ -16,7 +16,7 @@ domain → application → infrastructure   (never reversed)
 - `application/` depends only on `domain/` interfaces. Use cases (`commands/`, `queries/`) take
   their dependencies via constructor injection and use DTOs at the boundary.
 - `infrastructure/` implements the domain ports: SQLAlchemy models, repositories, mappers, external
-  adapters (Cognito for `users`, Bedrock for `ai`).
+  adapters (Keycloak for `users`, Bedrock for `ai`).
 
 ## Only `container.py` crosses layers
 
@@ -43,7 +43,7 @@ sits as a **sibling** to `domain/`, `application/`, and `infrastructure/` — ne
 
 ## Tenancy is RLS, not app-layer filtering
 
-- Tenant context flows: Cognito `tenant_id` claim → the `get_request_context` dependency (binds a
+- Tenant context flows: Keycloak `tenant_id` claim → the `get_request_context` dependency (binds a
   request contextvar) → the Unit of Work issues `set_config('app.tenant_id', …, local)`
   (`shared/infrastructure/db/tenant_context.py`) → PostgreSQL RLS policies (`migrations/policies/*.sql`).
 - **RLS is the enforcement boundary.** Application-layer `WHERE tenant_id` is defense-in-depth, not

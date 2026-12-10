@@ -34,7 +34,7 @@ flowchart LR
   use case takes its repository/port via constructor injection and depends only on `domain/`
   interfaces — never on a concrete repository or an external SDK.
 - **`infrastructure/`** — the implementations. SQLAlchemy models, repository implementations that
-  satisfy the domain ports, entity ↔ ORM mappers, and external adapters (Cognito for `users`,
+  satisfy the domain ports, entity ↔ ORM mappers, and external adapters (Keycloak for `users`,
   Bedrock for `ai`).
 
 ## Why the direction matters

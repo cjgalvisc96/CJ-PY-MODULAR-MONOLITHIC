@@ -62,7 +62,7 @@ flowchart TB
     subgraph Backing["Backing services"]
         PG[("PostgreSQL<br/>+ RLS")]
         REDIS[("Redis")]
-        COG["AWS Cognito"]
+        KC["Keycloak SSO"]
         BR["Amazon Bedrock"]
     end
 
@@ -74,7 +74,7 @@ flowchart TB
     AA -. task read port .-> TA
     UI --> PG
     TI --> PG
-    UI --> COG
+    UI --> KC
     AI2 --> BR
     SI --> PG & REDIS
 ```
@@ -85,8 +85,8 @@ reversed, and only `container.py` is allowed to import across all three layers. 
 
 ## Cross-cutting concerns
 
-- **Identity & tenancy** — a single Cognito User Pool issues JWTs carrying a `tenant_id` claim and
-  role/group claims. That `tenant_id` is bound to the DB transaction and enforced by PostgreSQL
+- **Identity & tenancy** — a single Keycloak realm issues JWTs carrying a `tenant_id` claim and
+  realm-role claims. That `tenant_id` is bound to the DB transaction and enforced by PostgreSQL
   Row-Level Security. See [Multi-Tenancy](multi-tenancy.md).
 - **AI** — the `ai` context depends on an `LlmClient` port; the Bedrock adapter is the only place
   that knows AWS exists. See [AI Context](ai-context.md).
@@ -98,5 +98,5 @@ reversed, and only `container.py` is allowed to import across all three layers. 
 ## Why these choices
 
 The non-obvious decisions are captured as [Architecture Decision Records](../adr/index.md):
-per-context DI containers, Cognito over Keycloak, RLS over app-layer tenancy, AI as a bounded
+per-context DI containers, Keycloak SSO as the identity provider, RLS over app-layer tenancy, AI as a bounded
 context, DB init as a separate Job, and least-privilege IAM via IRSA.

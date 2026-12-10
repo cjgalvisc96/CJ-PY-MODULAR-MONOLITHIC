@@ -5,7 +5,7 @@ codebase is organized into bounded contexts (`users`, `tasks`, `ai`, `shared`), 
 a full vertical slice — `domain → application → infrastructure → container.py` — composed at a
 single root `ApplicationContainer`.
 
-The system is multi-tenant. Tenant identity flows from an **AWS Cognito** JWT claim, through a
+The system is multi-tenant. Tenant identity flows from a **Keycloak SSO** JWT claim, through a
 request-scoped session variable, down to **PostgreSQL Row-Level Security** — which is the actual
 enforcement boundary, not application-layer filtering. AI features (e.g. task suggestions) live in
 their own `ai` context behind an `LlmClient` port, implemented by an **Amazon Bedrock** adapter.
@@ -15,7 +15,7 @@ their own `ai` context behind an `LlmClient` port, implemented by an **Amazon Be
 - [Architecture Overview](architecture/overview.md) — the big picture and a context/layer diagram.
 - [Bounded Contexts](architecture/bounded-contexts.md) — isolation rules and cross-context ports.
 - [Layering](architecture/layering.md) — the dependency direction and how it is enforced.
-- [Multi-Tenancy](architecture/multi-tenancy.md) — the Cognito → session var → RLS chain.
+- [Multi-Tenancy](architecture/multi-tenancy.md) — the Keycloak → session var → RLS chain.
 - [AI Context](architecture/ai-context.md) — the `LlmClient` port and Bedrock adapter.
 - [Decision Records](adr/index.md) — why the system is built the way it is.
 - [Development Setup](development/setup.md) — get a local environment running.

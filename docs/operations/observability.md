@@ -10,7 +10,7 @@ OpenTelemetry is wired into `core/telemetry.py`, which instruments:
 - **FastAPI** — inbound HTTP requests (the trace root).
 - **SQLAlchemy** — database queries, so a slow query shows up inside the request trace.
 - **Redis** — cache operations.
-- **Outbound AWS calls** — Cognito (JWKS/auth) and Bedrock (`ai` context invocations).
+- **Outbound calls** — Keycloak (JWKS fetch) and Bedrock (`ai` context invocations).
 
 A request is traceable end-to-end as a single trace:
 

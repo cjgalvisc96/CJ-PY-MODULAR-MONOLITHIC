@@ -14,10 +14,22 @@ task docker:up      # start everything: database, cache, migrations, seed, API
 
 Open the live API docs: <http://localhost:8000/docs>
 
+Sign in through the local **Keycloak** (<http://localhost:8080>, realm `todo`). The demo users are
+`admin@acme.test`, `member@acme.test` and `owner@globex.test`, all with password `changeme`:
+
+```bash
+TOKEN=$(curl -s http://localhost:8080/realms/todo/protocol/openid-connect/token \
+  -d grant_type=password -d client_id=todo-api \
+  -d username=admin@acme.test -d password=changeme | jq -r .access_token)
+
+curl -H "Authorization: Bearer $TOKEN" http://localhost:8000/api/v1/tasks
+```
+
 Stop it with `task docker:down`. That's all you need to develop and test.
 
-> Under the hood `task docker:up` brings up **floci** (a fake local AWS), provisions the datastores,
-> runs the migrations, seeds demo data, and starts the API — in the right order, one command.
+> Under the hood `task docker:up` brings up **floci** (a fake local AWS) and **Keycloak**, provisions
+> the datastores, runs the migrations, seeds demo data, and starts the API — in the right order, one
+> command.
 
 ## Option B — Full GitOps deploy (on the local lab)
 

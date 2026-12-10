@@ -1,4 +1,4 @@
-"""Tenant identity — the value carried from a Cognito claim down to RLS."""
+"""Tenant identity — the value carried from a Keycloak token claim down to RLS."""
 
 from todo_app.contexts.shared.domain.value_objects.identifier import EntityId
 

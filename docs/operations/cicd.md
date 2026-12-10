@@ -69,7 +69,7 @@ running the suite against a real Postgres locally (`TEST_DATABASE_URL=… task t
 Runs **after `ci` passes** and **only on pushes**. It applies the per-environment Terragrunt stack
 (`infra/terraform/environments/dev`, wired by `infra/terragrunt/dev`) against floci. Because the
 modules that need a managed control plane or AWS-only service are **gated off on floci**
-(`count = var.floci ? 0 : 1` — `vpc`, `eks`, `aurora`, `redis`, `cognito`, `cdn`, `route53`, `iam`),
+(`count = var.floci ? 0 : 1` — `vpc`, `eks`, `aurora`, `redis`, `cdn`, `route53`, `iam`),
 the apply creates **only the app cloud resources** LocalStack can emulate: **ECR**, **Secrets
 Manager**, **SQS/SNS**, **EventBridge**, **S3** and **Bedrock** scoping. `vpc`/`eks` are skipped
 because **the platform owns the k3s cluster** and the app runs on in-cluster Postgres/Redis. Steps:
@@ -208,8 +208,8 @@ The pipeline is shaped to mirror production, with two honest local substitutions
 - **floci-EKS k3s, not EKS.** There is no managed control plane locally — the platform's k3s
   containers stand in for EKS, and they (with Argo CD) come up at `task install`, before this app
   deploys. This app's `terraform` job therefore **skips** the `vpc`/`eks` modules on floci. See the
-  [GitOps Deployment](gitops.md) "Local caveats" for the matching IRSA/Cognito/Bedrock no-ops.
+  [GitOps Deployment](gitops.md) "Local caveats" for the matching IRSA/Bedrock no-ops.
 
 On real EKS the same `.gitea/` workflows run unchanged against real AWS — the `terraform` job creates
-the `vpc`/`eks` (and Aurora/Cognito/etc.) modules too, the node pulls the tag from ECR, and the
+the `vpc`/`eks` (and Aurora etc.) modules too, the node pulls the tag from ECR, and the
 `eks:load-image` step simply falls away.

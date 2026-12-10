@@ -30,11 +30,4 @@ class UserResponse(BaseModel):
 
     @classmethod
     def from_output(cls, dto: UserOutput) -> UserResponse:
-        return cls(
-            id=dto.id,
-            tenant_id=dto.tenant_id,
-            email=dto.email,
-            full_name=dto.full_name,
-            role=dto.role,
-            is_active=dto.is_active,
-        )
+        return cls.model_validate(dto, from_attributes=True)

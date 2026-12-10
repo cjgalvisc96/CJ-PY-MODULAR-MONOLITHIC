@@ -8,7 +8,7 @@ stack, and the operational posture that keeps the service healthy and debuggable
 ## Responsibilities
 
 - Maintain OpenTelemetry instrumentation in `core/telemetry.py` — FastAPI, SQLAlchemy, Redis, and
-  outbound AWS calls (Cognito, Bedrock) — so any request is one end-to-end trace.
+  outbound calls (Keycloak, Bedrock) — so any request is one end-to-end trace.
 - Maintain the OTel Collector config (`observability/otel-collector-config.yaml`) and Grafana
   dashboards (`observability/grafana/dashboards/`): request latency, error rate, DB pool
   saturation, cache hit rate.

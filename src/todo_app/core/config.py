@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     owner: str = "local"
-    debug: bool = True
+    debug: bool = False
     log_level: str = "DEBUG"
     db_echo: bool = False
 
@@ -37,10 +37,14 @@ class Settings(BaseSettings):
     rate_limit_requests: int = 100
     rate_limit_window_seconds: int = 60
 
+    # keycloak_url is how the API reaches Keycloak; keycloak_issuer overrides the expected
+    # token issuer when clients use a different URL (empty = derived from url + realm).
+    keycloak_url: str = "http://localhost:8080"
+    keycloak_realm: str = "todo"
+    keycloak_client_id: str = "todo-api"
+    keycloak_issuer: str = ""
+
     aws_region: str = "us-east-1"
-    cognito_user_pool_id: str = ""
-    cognito_app_client_id: str = ""
-    cognito_domain: str = ""
     bedrock_model_id: str = "anthropic.claude-3-5-sonnet-20240620-v1:0"
 
     otel_enable: bool = False

@@ -1,4 +1,4 @@
-"""UsersContainer — wires the users context's use cases, repository, and Cognito."""
+"""UsersContainer — wires the users context's use cases, repository, and Keycloak auth."""
 
 from dependency_injector import containers, providers
 
@@ -9,7 +9,7 @@ from todo_app.contexts.users.application.commands.register_user import RegisterU
 from todo_app.contexts.users.application.queries.get_user import GetUserByIdQuery
 from todo_app.contexts.users.application.queries.list_users import ListUsersQuery
 from todo_app.contexts.users.domain.services.email_uniqueness import EmailUniquenessChecker
-from todo_app.contexts.users.infrastructure.auth.cognito import CognitoAuthenticator
+from todo_app.contexts.users.infrastructure.auth.keycloak import KeycloakAuthenticator
 from todo_app.contexts.users.infrastructure.db.repositories.sqlalchemy_user_repository import (
     SqlAlchemyUserRepository,
 )
@@ -34,9 +34,10 @@ class UsersContainer(containers.DeclarativeContainer):
     get_user_query = providers.Factory(GetUserByIdQuery, repository=user_repository)
     list_users_query = providers.Factory(ListUsersQuery, repository=user_repository)
 
-    cognito_authenticator = providers.Singleton(
-        CognitoAuthenticator,
-        region=config.aws_region,
-        user_pool_id=config.cognito_user_pool_id,
-        app_client_id=config.cognito_app_client_id,
+    authenticator = providers.Singleton(
+        KeycloakAuthenticator,
+        server_url=config.keycloak_url,
+        realm=config.keycloak_realm,
+        client_id=config.keycloak_client_id,
+        issuer=config.keycloak_issuer,
     )

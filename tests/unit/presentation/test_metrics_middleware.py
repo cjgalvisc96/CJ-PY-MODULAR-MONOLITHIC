@@ -9,7 +9,7 @@ from todo_app.presentation.api.metrics import (
     PrometheusMiddleware,
     metrics_endpoint,
 )
-from todo_app.presentation.api.middleware.tenant_middleware import RequestContextMiddleware
+from todo_app.presentation.api.middleware.request_context_middleware import RequestContextMiddleware
 
 
 def _request(path: str = "/api/v1/tasks", method: str = "GET", headers: dict | None = None):

@@ -1,9 +1,8 @@
-aws_region            = "us-east-1"
-environment           = "prod"
-project               = "todo-app"
-owner                 = "platform-team"
-domain_name           = "todo-app.example.com"
-cognito_domain_prefix = "todo-app-prod"
+aws_region  = "us-east-1"
+environment = "prod"
+project     = "todo-app"
+owner       = "platform-team"
+domain_name = "todo-app.example.com"
 
 bedrock_model_ids = [
   "anthropic.claude-3-5-sonnet-20240620-v1:0",

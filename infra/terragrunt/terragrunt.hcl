@@ -20,8 +20,7 @@ locals {
   # floci endpoints map (one URL for every service the env stack touches),
   # pre-rendered to a string so the generated provider has no inline templating.
   floci_services = [
-    "ec2", "eks", "ecr", "rds", "elasticache", "cognitoidp", "cognitoidentity",
-    "secretsmanager", "iam", "sts", "s3", "sns", "sqs", "events", "scheduler",
+    "ec2", "eks", "ecr", "rds", "elasticache", "secretsmanager", "iam", "sts", "s3", "sns", "sqs", "events", "scheduler",
     "cloudfront", "route53", "acm", "kms", "lambda", "cloudwatch", "logs", "bedrock",
   ]
   floci_endpoints_block = join("\n", [for s in local.floci_services : "        ${s} = \"${local.floci_endpoint}\""])

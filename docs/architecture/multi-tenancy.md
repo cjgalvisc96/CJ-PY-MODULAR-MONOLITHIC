@@ -11,14 +11,14 @@ the actual enforcement boundary.
 sequenceDiagram
     autonumber
     participant Client
-    participant Cognito as AWS Cognito<br/>(pre-token Lambda)
+    participant Keycloak as Keycloak SSO<br/>(todo realm)
     participant API as FastAPI<br/>(dependencies.py)
-    participant MW as tenant_middleware
+    participant MW as request_context_middleware
     participant TX as tenant_context.py
     participant DB as PostgreSQL<br/>(RLS policies)
 
-    Client->>Cognito: Authenticate
-    Cognito-->>Client: JWT with tenant_id + role/group claims
+    Client->>Keycloak: Authenticate
+    Keycloak-->>Client: JWT with tenant_id + realm-role claims
     Client->>API: Request + Bearer JWT
     API->>API: Verify JWT (JWKS), extract tenant_id + roles
     API->>MW: Bind tenant_id to request scope
@@ -30,16 +30,17 @@ sequenceDiagram
     API-->>Client: Response
 ```
 
-## Layer 1 — Identity (AWS Cognito)
+## Layer 1 — Identity (Keycloak SSO)
 
-- A **single Cognito User Pool** serves the whole application — not per-tenant pools. Multi-tenancy
-  is expressed through claims, not infrastructure duplication.
-- A **pre-token-generation Lambda**
-  (`infra/terraform/modules/cognito/pre_token_lambda/`) injects a `tenant_id` custom claim plus
-  role/group claims into every issued JWT.
-- The API verifies the JWT (JWKS fetch + cache) in `presentation/api/dependencies.py` and extracts
-  `tenant_id` and the role/group claims. The Cognito integration itself lives in the `users`
-  context at `users/infrastructure/auth/`.
+- A **single Keycloak realm** (`todo`) serves the whole application — not a realm per tenant.
+  Multi-tenancy is expressed through claims, not infrastructure duplication.
+- Each user carries an admin-managed `tenant_id` attribute. A **protocol mapper** on the `todo-api`
+  client copies it into the `tenant_id` claim of every access token; realm roles (`admin`,
+  `member`) arrive in `realm_access.roles`, and an audience mapper sets `aud` to `todo-api`. The
+  realm is defined as code in `infra/k8s/dependencies/base/keycloak/todo-realm.json`.
+- The API verifies the JWT (JWKS fetch + cache, issuer and audience checks) and extracts
+  `tenant_id` and the roles. `presentation/api/dependencies.py` calls the authenticator; the
+  Keycloak integration itself lives in the `users` context at `users/infrastructure/auth/`.
 
 ## Layer 2 — Application (request → transaction binding)
 
@@ -74,7 +75,7 @@ The rationale is recorded in [ADR-0003](../adr/0003-rls-over-app-layer-tenancy.m
 
 ## Authorization is separate
 
-Role/group claims from Cognito drive **authorization** (permission checks) and are handled
+Realm-role claims from Keycloak drive **authorization** (permission checks) and are handled
 separately from the tenant isolation mechanism. Tenancy answers *which rows you can see*;
 authorization answers *what actions you may perform*. They are deliberately kept distinct.
 

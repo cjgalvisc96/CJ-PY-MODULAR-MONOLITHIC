@@ -12,8 +12,8 @@ CI — all under least-privilege IAM via IRSA, with infra tested like applicatio
 - Keep DB initialization decoupled from API startup — a Helm-hook Job that completes before API pods
   are ready.
 - Maintain Terraform modules (`infra/terraform/modules/`) and Terragrunt env composition
-  (`infra/terragrunt/`), including the Cognito module (user pool, app client, pre-token Lambda) and
-  the IAM module (one scoped IRSA role per workload).
+  (`infra/terragrunt/`), including the IAM module (one scoped IRSA role per workload), and the Keycloak realm
+  definition (`infra/k8s/dependencies/base/keycloak/todo-realm.json`).
 - Wire CI gates: `task check:quality`, `task check:architecture`, `task test:coverage`,
   `terraform validate`, Terratest, Trivy, Infracost.
 - Keep secrets in Secrets Manager — never hardcoded.

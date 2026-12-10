@@ -1,4 +1,4 @@
-"""AWS Cognito JWT verification — the single source of truth for authentication."""
+"""Keycloak (OIDC) access-token verification — the single source of truth for authentication."""
 
 import time
 from dataclasses import dataclass, field
@@ -15,28 +15,35 @@ class InvalidTokenError(AuthenticationError): ...
 
 
 @dataclass(frozen=True, slots=True)
-class CognitoClaims:
+class KeycloakClaims:
     subject: UUID
     tenant_id: UUID
     email: str | None
     roles: frozenset[str] = field(default_factory=frozenset)
 
 
-class CognitoAuthenticator:
+class KeycloakAuthenticator:
+    """Verifies realm-issued JWTs against the realm's JWKS.
+
+    ``server_url`` is how this process reaches Keycloak (JWKS fetch). ``issuer`` is the ``iss``
+    the tokens carry; set it only when clients reach Keycloak under a different URL than the API
+    does (e.g. ``localhost`` on the host vs the service name inside the cluster).
+    """
+
     def __init__(
         self,
         *,
-        region: str,
-        user_pool_id: str,
-        app_client_id: str,
+        server_url: str,
+        realm: str,
+        client_id: str,
+        issuer: str = "",
         jwks_ttl: int = 3600,
         http_client: httpx.AsyncClient | None = None,
     ) -> None:
-        self._region = region
-        self._user_pool_id = user_pool_id
-        self._app_client_id = app_client_id
-        self._issuer = f"https://cognito-idp.{region}.amazonaws.com/{user_pool_id}"
-        self._jwks_url = f"{self._issuer}/.well-known/jwks.json"
+        realm_url = f"{server_url.rstrip('/')}/realms/{realm}"
+        self._client_id = client_id
+        self._issuer = issuer or realm_url
+        self._jwks_url = f"{realm_url}/protocol/openid-connect/certs"
         self._jwks_ttl = jwks_ttl
         self._http = http_client
         self._jwks: dict | None = None
@@ -58,7 +65,7 @@ class CognitoAuthenticator:
         self._jwks_fetched_at = now
         return jwks
 
-    async def verify(self, token: str) -> CognitoClaims:
+    async def verify(self, token: str) -> KeycloakClaims:
         try:
             headers = jwt.get_unverified_header(token)
             jwks = await self._get_jwks()
@@ -67,7 +74,7 @@ class CognitoAuthenticator:
                 token,
                 key,
                 algorithms=["RS256"],
-                audience=self._app_client_id,
+                audience=self._client_id,
                 issuer=self._issuer,
             )
         except (JWTError, KeyError, ValueError) as exc:
@@ -83,19 +90,19 @@ class CognitoAuthenticator:
         raise InvalidTokenError("Signing key not found in JWKS")
 
     @staticmethod
-    def _to_claims(claims: dict) -> CognitoClaims:
-        raw_tenant = claims.get("custom:tenant_id")
+    def _to_claims(claims: dict) -> KeycloakClaims:
+        raw_tenant = claims.get("tenant_id")
         if not raw_tenant:
-            raise InvalidTokenError("Missing custom:tenant_id claim")
-        groups = claims.get("cognito:groups") or []
+            raise InvalidTokenError("Missing tenant_id claim")
+        roles = (claims.get("realm_access") or {}).get("roles") or []
         try:
             tenant_id = UUID(str(raw_tenant))
             subject = UUID(str(claims["sub"]))
         except (ValueError, KeyError) as exc:
             raise InvalidTokenError(f"Malformed identity claim: {exc}") from exc
-        return CognitoClaims(
+        return KeycloakClaims(
             subject=subject,
             tenant_id=tenant_id,
             email=claims.get("email"),
-            roles=frozenset(str(g).lower() for g in groups),
+            roles=frozenset(str(r).lower() for r in roles),
         )

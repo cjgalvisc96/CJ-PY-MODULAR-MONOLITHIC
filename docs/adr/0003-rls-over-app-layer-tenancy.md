@@ -29,7 +29,7 @@ CREATE POLICY tenant_isolation ON tasks
 
 The current tenant is bound per transaction via `set_config('app.tenant_id', '<value>', true)` (the
 parameterized, transaction-local form) in
-`shared/infrastructure/db/tenant_context.py`, sourced from the verified Cognito `tenant_id` claim
+`shared/infrastructure/db/tenant_context.py`, sourced from the verified `tenant_id` token claim
 through the tenant-binding middleware.
 
 Application-layer filtering by `tenant_id`, where present, is treated as **defense-in-depth**, not

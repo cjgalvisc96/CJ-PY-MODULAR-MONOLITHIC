@@ -100,7 +100,7 @@ Using a computed `include_ai` keeps every downstream `{% if include_ai %}` clean
 
 | Question | Type | Default | Notes |
 |---|---|---|---|
-| `auth_provider` | str (choices) | `cognito` | Only `cognito` for now (matches the design). Modeled as a choice so a future `none`/other option is a non-breaking addition. |
+| `auth_provider` | str (choices) | `keycloak` | Only `keycloak` for now (matches the design). Modeled as a choice so a future `none`/other option is a non-breaking addition. |
 | `enable_rls` | bool | `true` | When true, generates `migrations/policies/*.sql`, the tenant-context session hook, and the tenant middleware. Off → single-tenant scaffold without RLS. |
 | `tenant_strategy` | str (choices) | `shared_schema_rls` | `shared_schema_rls` only, gated on `enable_rls`. `when: "{{ enable_rls }}"`. |
 
@@ -111,7 +111,7 @@ Using a computed `include_ai` keeps every downstream `{% if include_ai %}` clean
 | `include_docker` | bool | `true` | Dockerfile + compose + `docker:*` Taskfile targets. |
 | `include_k8s` | bool | `true` | Helm chart + local-gitops wiring + IRSA service accounts. |
 | `include_terraform` | bool | `true` | Terraform modules + Terragrunt envs. |
-| `cloud_modules` | multiselect | all | `when: "{{ include_terraform }}"`. Choices: `vpc, eks, ecr, redis, aurora, route53, secrets_manager, cognito, cdn, s3, eventbridge, sqs_sns, bedrock, iam`. `bedrock` choice is **disabled via validator** when `include_ai` is false (`{% if not include_ai %}Requires the AI context{% endif %}`). |
+| `cloud_modules` | multiselect | all | `when: "{{ include_terraform }}"`. Choices: `vpc, eks, ecr, redis, aurora, route53, secrets_manager, cdn, s3, eventbridge, sqs_sns, bedrock, iam`. `bedrock` choice is **disabled via validator** when `include_ai` is false (`{% if not include_ai %}Requires the AI context{% endif %}`). |
 | `include_observability` | bool | `true` | OpenTelemetry wiring + Grafana dashboards. |
 
 ### 2.5 Tooling & governance
@@ -131,7 +131,7 @@ Using a computed `include_ai` keeps every downstream `{% if include_ai %}` clean
 
 Marked under `_secret_questions` so they are prompted with masking and **never written to `.copier-answers.yml`**:
 
-- `cognito_app_client_secret` — optional, defaulted empty; only used to seed a Git-ignored local `.env` (never `.env.example`).
+- None today: the API is a Keycloak resource server (public client) and holds no client secret. Future secret questions go here.
 
 Secrets get a required default (Copier requires this) of `""` and are written only into files matched by `_skip_if_exists` so an update never clobbers a real local secret.
 

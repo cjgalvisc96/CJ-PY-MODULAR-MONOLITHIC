@@ -20,7 +20,7 @@ data "aws_iam_policy_document" "api" {
     ]
   }
 
-  # Read ONLY the API's own secrets (DB creds + Cognito client secret).
+  # Read ONLY the API's own secrets (DB credentials).
   statement {
     sid    = "ReadOwnSecrets"
     effect = "Allow"

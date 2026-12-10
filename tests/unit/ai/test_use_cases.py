@@ -36,11 +36,12 @@ async def test_generate_with_no_tasks(repo, tenant_id):
     assert out.status == "completed"
 
 
-async def test_generate_failure_marks_failed_and_raises(repo, tenant_id):
+async def test_generate_failure_returns_failed_suggestion(repo, tenant_id):
     llm = FakeLlmClient(fail=True)
     cmd = GenerateTaskSuggestionCommand(repo, llm, FakeTaskRead([]), "model-x")
-    with pytest.raises(RuntimeError):
-        await cmd.execute(tenant_id, GenerateSuggestionInput(owner_id=tenant_id))
+    out = await cmd.execute(tenant_id, GenerateSuggestionInput(owner_id=tenant_id))
+    assert out.status == "failed"
+    assert out.error == "LLM unavailable"
     stored = await repo.list()
     assert stored[0].status.value == "failed"
 

@@ -2,7 +2,7 @@ apiVersion: v2
 name: todo-app
 description: >-
   Helm chart for the todo-app DDD modular-monolith service (FastAPI + Postgres
-  + Redis, AWS Cognito auth, Amazon Bedrock for the ai context, PostgreSQL RLS
+  + Redis, Keycloak SSO auth, Amazon Bedrock for the ai context, PostgreSQL RLS
   multi-tenancy). Ships the API Deployment, a decoupled Atlas DB-init Job (Helm
   hook), IRSA-bound ServiceAccounts, per-namespace RBAC and an optional HPA.
 type: application

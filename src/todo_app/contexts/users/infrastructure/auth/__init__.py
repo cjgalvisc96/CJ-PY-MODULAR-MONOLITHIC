@@ -1,7 +1,7 @@
-from todo_app.contexts.users.infrastructure.auth.cognito import (
-    CognitoAuthenticator,
-    CognitoClaims,
+from todo_app.contexts.users.infrastructure.auth.keycloak import (
     InvalidTokenError,
+    KeycloakAuthenticator,
+    KeycloakClaims,
 )
 
-__all__ = ["CognitoAuthenticator", "CognitoClaims", "InvalidTokenError"]
+__all__ = ["InvalidTokenError", "KeycloakAuthenticator", "KeycloakClaims"]

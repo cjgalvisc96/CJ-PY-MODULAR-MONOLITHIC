@@ -12,7 +12,6 @@ terraform {
 inputs = {
   environment           = "prod"
   domain_name           = "todo-app.example.com"
-  cognito_domain_prefix = "todo-app-prod"
 
   bedrock_model_ids = [
     "anthropic.claude-3-5-sonnet-20240620-v1:0",

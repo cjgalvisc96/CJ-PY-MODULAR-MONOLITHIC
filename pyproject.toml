@@ -1,7 +1,7 @@
 [project]
 name = "todo-app"
 version = "0.1.0"
-description = "Modular-monolith TODO service (DDD, multi-tenant, AWS Cognito + Bedrock)"
+description = "Modular-monolith TODO service (DDD, multi-tenant, Keycloak SSO + Amazon Bedrock)"
 readme = "README.md"
 requires-python = ">=3.14"
 authors = [{ name = "Cristian Galvis", email = "cjgalvisc@unal.edu.co" }]
@@ -181,10 +181,24 @@ source_modules = [
 ]
 forbidden_modules = [
     "fastapi",
+    "pydantic",
     "sqlalchemy",
     "boto3",
     "redis",
+    "httpx",
+    "jose",
     "dependency_injector",
+]
+
+# --- Shared kernel direction: contexts depend on shared, never the reverse ---
+[[tool.importlinter.contracts]]
+name = "Shared kernel does not import bounded contexts"
+type = "forbidden"
+source_modules = ["todo_app.contexts.shared"]
+forbidden_modules = [
+    "todo_app.contexts.users",
+    "todo_app.contexts.tasks",
+    "todo_app.contexts.ai",
 ]
 
 # --- Presentation must not reach into infrastructure or DB models directly ---

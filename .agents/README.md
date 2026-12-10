@@ -42,7 +42,7 @@ site (`task docs:serve`) and the root planning docs (`enterpise-plan.md`, `copie
   cross-context access is via explicit ports wired at the root `ApplicationContainer`.
 - **Presentation purity**: `api/` and `cli/` call `application/` use cases only; serializers depend
   on entities, not DB models.
-- **Tenancy boundary**: Cognito `tenant_id` claim → `set_config('app.tenant_id', …, local)` → PostgreSQL
+- **Tenancy boundary**: Keycloak `tenant_id` claim → `set_config('app.tenant_id', …, local)` → PostgreSQL
   RLS. RLS is the enforcement boundary, not app-layer filtering.
 - **IAM**: one least-privilege IRSA role per workload.
 - **Design discipline**: SOLID, DRY, KISS, YAGNI; overengineering is a defect.

@@ -35,7 +35,3 @@ def configure_logging(level: str = "INFO") -> None:
         handlers=[handler],
         force=True,
     )
-
-
-def get_logger(name: str) -> logging.Logger:
-    return logging.getLogger(name)

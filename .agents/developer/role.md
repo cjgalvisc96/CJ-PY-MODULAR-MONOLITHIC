@@ -47,5 +47,5 @@ typed, well-tested code that passes the quality and architecture gates without l
 - ruff line length 100, type hints, no dead code (vulture), tests for happy/edge/error paths.
 - Context-specific errors live in each context's `domain/exceptions.py` (subclassing the shared
   kernel); presentation maps them to HTTP status by `isinstance`.
-- Structured logging via `core/logging.py::get_logger` (JSON), constructor-injected into the use
-  cases that emit audit events.
+- Structured (JSON) logging is configured in `core/logging.py`; use cases that emit audit events
+  log through a module-level `logging.getLogger(__name__)`.

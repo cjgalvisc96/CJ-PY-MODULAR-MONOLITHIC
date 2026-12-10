@@ -6,7 +6,7 @@ self-contained vertical slice and owns its entire stack from domain logic to per
 | Context  | Responsibility | Notable ports / adapters |
 |----------|----------------|--------------------------|
 | `shared` | Cross-cutting kernel: base model, value objects (`Email`, `TenantId`), domain events, DB session, tenant context, Redis cache | `base_model.py`, `session.py`, `tenant_context.py` |
-| `users`  | Identity, authentication, authorization | `UserRepository` port; Cognito JWT/JWKS integration in `infrastructure/auth/` |
+| `users`  | Identity, authentication, authorization | `UserRepository` port; Keycloak JWT/JWKS integration in `infrastructure/auth/` |
 | `tasks`  | Core TODO domain — the `Task` aggregate, status, due dates | `TaskRepository` port |
 | `ai`     | Bedrock-backed AI interactions (e.g. task suggestions) | `LlmClient` port; Bedrock adapter |
 

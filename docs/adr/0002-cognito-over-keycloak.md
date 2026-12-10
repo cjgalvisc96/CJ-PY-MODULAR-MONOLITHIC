@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Superseded by [ADR-0007](0007-keycloak-sso-over-cognito.md)
 
 ## Context
 

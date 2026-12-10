@@ -1,7 +1,7 @@
 from fastapi import APIRouter, BackgroundTasks, Depends
 
 from todo_app.contexts.shared.application.request_context import RequestContext
-from todo_app.presentation.api import tasks as background
+from todo_app.presentation.api import background
 from todo_app.presentation.api.dependencies import get_container, get_request_context
 from todo_app.presentation.api.pagination import PageResponse
 from todo_app.presentation.api.runtime import get_uow

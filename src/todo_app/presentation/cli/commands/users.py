@@ -29,5 +29,5 @@ def create_admin(
 def list_users(tenant: UUID = typer.Option(..., help="Tenant id")) -> None:
     query = container().users.list_users_query()
     results = run_in_context(tenant, lambda: query.execute())
-    for u in results:
+    for u in results.items:
         typer.echo(f"{u.id}  {u.email:30}  {u.role}")

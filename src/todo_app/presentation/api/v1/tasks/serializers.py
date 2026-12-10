@@ -47,12 +47,4 @@ class TaskResponse(BaseModel):
 
     @classmethod
     def from_output(cls, dto: TaskOutput) -> TaskResponse:
-        return cls(
-            id=dto.id,
-            tenant_id=dto.tenant_id,
-            owner_id=dto.owner_id,
-            title=dto.title,
-            description=dto.description,
-            status=dto.status,
-            due_date=dto.due_date,
-        )
+        return cls.model_validate(dto, from_attributes=True)

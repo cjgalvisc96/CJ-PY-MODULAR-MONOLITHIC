@@ -27,11 +27,4 @@ class SuggestionResponse(BaseModel):
 
     @classmethod
     def from_output(cls, dto: SuggestionOutput) -> SuggestionResponse:
-        return cls(
-            id=dto.id,
-            tenant_id=dto.tenant_id,
-            status=dto.status,
-            prompt=dto.prompt,
-            response=dto.response,
-            error=dto.error,
-        )
+        return cls.model_validate(dto, from_attributes=True)

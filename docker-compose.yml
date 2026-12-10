@@ -21,6 +21,8 @@ services:
     depends_on:
       floci:
         condition: service_started
+      keycloak:
+        condition: service_started
       atlas:
         condition: service_completed_successfully
       seed:
@@ -62,6 +64,23 @@ services:
         condition: service_started
     networks: [todo-app-net]
     restart: "no"
+
+  # Keycloak SSO (dev mode). Imports the `todo` realm: the todo-api client, the
+  # admin/member realm roles and the seed users (password: changeme), each with a
+  # tenant_id attribute mapped into the access token. Admin console: admin/admin.
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: todo-app-keycloak
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./infra/k8s/dependencies/base/keycloak/todo-realm.json:/opt/keycloak/data/import/todo-realm.json:ro
+    networks: [todo-app-net]
+    restart: unless-stopped
 
   # Local AWS, independent of the local-gitops floci on host :4566.
   floci:

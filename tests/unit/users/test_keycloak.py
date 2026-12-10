@@ -5,15 +5,15 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from jose import jwk, jwt
 
-from todo_app.contexts.users.infrastructure.auth.cognito import (
-    CognitoAuthenticator,
+from todo_app.contexts.users.infrastructure.auth.keycloak import (
     InvalidTokenError,
+    KeycloakAuthenticator,
 )
 
-REGION = "us-east-1"
-POOL = "us-east-1_test"
-CLIENT = "client123"
-ISSUER = f"https://cognito-idp.{REGION}.amazonaws.com/{POOL}"
+SERVER = "http://keycloak:8080"
+REALM = "todo"
+CLIENT = "todo-api"
+ISSUER = f"{SERVER}/realms/{REALM}"
 
 
 @pytest.fixture(scope="module")
@@ -54,6 +54,7 @@ class _FakeHttp:
         self.calls = 0
 
     async def get(self, url):
+        assert url == f"{ISSUER}/protocol/openid-connect/certs"
         self.calls += 1
         return _FakeResponse(self._jwks)
 
@@ -63,8 +64,8 @@ def _make_token(priv_pem, **overrides):
         "sub": str(uuid4()),
         "aud": CLIENT,
         "iss": ISSUER,
-        "custom:tenant_id": str(uuid4()),
-        "cognito:groups": ["Admin"],
+        "tenant_id": str(uuid4()),
+        "realm_access": {"roles": ["Admin", "offline_access"]},
         "email": "a@b.com",
     }
     claims.update(overrides)
@@ -72,10 +73,10 @@ def _make_token(priv_pem, **overrides):
 
 
 def _authenticator(jwks):
-    return CognitoAuthenticator(
-        region=REGION,
-        user_pool_id=POOL,
-        app_client_id=CLIENT,
+    return KeycloakAuthenticator(
+        server_url=SERVER,
+        realm=REALM,
+        client_id=CLIENT,
         http_client=_FakeHttp(jwks),
     )
 
@@ -86,7 +87,7 @@ pytestmark = pytest.mark.asyncio
 async def test_verify_valid_token(keypair):
     priv, jwks = keypair
     tenant = str(uuid4())
-    token = _make_token(priv, **{"custom:tenant_id": tenant})
+    token = _make_token(priv, **{"tenant_id": tenant})
     claims = await _authenticator(jwks).verify(token)
     assert str(claims.tenant_id) == tenant
     assert "admin" in claims.roles
@@ -103,7 +104,7 @@ async def test_jwks_is_cached(keypair):
 
 async def test_missing_tenant_claim_rejected(keypair):
     priv, jwks = keypair
-    token = _make_token(priv, **{"custom:tenant_id": ""})
+    token = _make_token(priv, **{"tenant_id": ""})
     with pytest.raises(InvalidTokenError):
         await _authenticator(jwks).verify(token)
 
@@ -118,7 +119,7 @@ async def test_wrong_audience_rejected(keypair):
 async def test_unknown_kid_rejected(keypair):
     priv, jwks = keypair
     token = jwt.encode(
-        {"sub": str(uuid4()), "aud": CLIENT, "iss": ISSUER, "custom:tenant_id": str(uuid4())},
+        {"sub": str(uuid4()), "aud": CLIENT, "iss": ISSUER, "tenant_id": str(uuid4())},
         priv,
         algorithm="RS256",
         headers={"kid": "other-kid"},
@@ -129,6 +130,31 @@ async def test_unknown_kid_rejected(keypair):
 
 async def test_malformed_tenant_uuid_rejected(keypair):
     priv, jwks = keypair
-    token = _make_token(priv, **{"custom:tenant_id": "not-a-uuid"})
+    token = _make_token(priv, **{"tenant_id": "not-a-uuid"})
     with pytest.raises(InvalidTokenError):
         await _authenticator(jwks).verify(token)
+
+
+async def test_audience_list_containing_client_is_accepted(keypair):
+    priv, jwks = keypair
+    token = _make_token(priv, aud=["account", CLIENT])
+    claims = await _authenticator(jwks).verify(token)
+    assert "admin" in claims.roles
+
+
+async def test_token_without_realm_roles_has_no_roles(keypair):
+    priv, jwks = keypair
+    token = _make_token(priv, realm_access=None)
+    claims = await _authenticator(jwks).verify(token)
+    assert claims.roles == frozenset()
+
+
+async def test_public_issuer_override_is_enforced(keypair):
+    priv, jwks = keypair
+    public = "http://localhost:8080/realms/todo"
+    auth = KeycloakAuthenticator(
+        server_url=SERVER, realm=REALM, client_id=CLIENT, issuer=public, http_client=_FakeHttp(jwks)
+    )
+    assert (await auth.verify(_make_token(priv, iss=public))).email == "a@b.com"
+    with pytest.raises(InvalidTokenError):
+        await auth.verify(_make_token(priv))

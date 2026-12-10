@@ -1,4 +1,4 @@
-"""Authorization role — mirrors the Cognito group claim."""
+"""Authorization role — mirrors the Keycloak realm role."""
 
 from enum import StrEnum
 

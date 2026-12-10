@@ -21,13 +21,6 @@ variable "db_credentials" {
   sensitive = true
 }
 
-variable "cognito_client_secret" {
-  description = "Cognito app client secret to store."
-  type        = string
-  sensitive   = true
-  default     = ""
-}
-
 variable "recovery_window_in_days" {
   description = "Recovery window before a deleted secret is permanently removed."
   type        = number

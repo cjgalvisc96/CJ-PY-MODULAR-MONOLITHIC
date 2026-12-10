@@ -52,9 +52,10 @@ config:
   AWS_REGION: us-east-1
   AWS_ENDPOINT_URL: "http://172.18.0.1:4566"   # floci (local AWS), via kind bridge
   ECR_REGISTRY: "000000000000.dkr.ecr.us-east-1.amazonaws.com"
-  COGNITO_USER_POOL_ID: us-east-1_prodpool
-  COGNITO_APP_CLIENT_ID: prodappclientid
-  COGNITO_DOMAIN: todo-app.auth.us-east-1.amazoncognito.com
+  KEYCLOAK_URL: http://keycloak:8080      # in-namespace Keycloak (infra/k8s/dependencies)
+  KEYCLOAK_REALM: todo
+  KEYCLOAK_CLIENT_ID: todo-api
+  KEYCLOAK_ISSUER: ""                      # set when clients reach Keycloak under a public URL
   BEDROCK_MODEL_ID: anthropic.claude-3-5-sonnet-20240620-v1:0
   CACHE_ENABLE: "true"
   CACHE_NAMESPACES: users,tasks,ai

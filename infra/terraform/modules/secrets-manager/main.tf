@@ -23,19 +23,3 @@ resource "aws_secretsmanager_secret_version" "db" {
     dbname   = var.db_credentials.dbname
   })
 }
-
-############################################
-# Cognito client secret
-############################################
-resource "aws_secretsmanager_secret" "cognito" {
-  name                    = "${local.prefix}/cognito-client-secret"
-  description             = "Cognito app client secret for ${var.name} (${var.environment})"
-  recovery_window_in_days = var.recovery_window_in_days
-
-  tags = merge(var.tags, { Name = "${local.prefix}/cognito-client-secret" })
-}
-
-resource "aws_secretsmanager_secret_version" "cognito" {
-  secret_id     = aws_secretsmanager_secret.cognito.id
-  secret_string = var.cognito_client_secret
-}

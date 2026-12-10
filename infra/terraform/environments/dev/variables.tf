@@ -28,12 +28,6 @@ variable "domain_name" {
   default     = "dev.todo-app.example.com"
 }
 
-variable "cognito_domain_prefix" {
-  description = "Globally-unique Cognito hosted-UI domain prefix."
-  type        = string
-  default     = "todo-app-dev"
-}
-
 variable "db_master_password" {
   description = "Aurora master password. Provide via TF_VAR / secret store, never commit."
   type        = string
@@ -55,7 +49,7 @@ variable "bedrock_validate_models" {
 }
 
 variable "floci" {
-  description = "Target the local floci emulator. Disables the modules floci (LocalStack community) can't apply — aurora, redis (ElastiCache), cognito, cdn (CloudFront), route53 — so the app uses in-cluster Postgres/Redis + DEBUG dev-auth, while floci still provisions vpc/eks/ecr/iam/secrets/sqs-sns/eventbridge/s3/kms/bedrock."
+  description = "Target the local floci emulator. Disables the modules floci (LocalStack community) can't apply — aurora, redis (ElastiCache), cdn (CloudFront), route53 — so the app uses in-cluster Postgres/Redis/Keycloak, while floci still provisions vpc/eks/ecr/iam/secrets/sqs-sns/eventbridge/s3/kms/bedrock."
   type        = bool
   default     = false
 }

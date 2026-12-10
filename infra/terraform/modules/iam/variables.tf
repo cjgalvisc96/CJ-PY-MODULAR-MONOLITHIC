@@ -72,7 +72,7 @@ variable "aws_account_id" {
 }
 
 variable "api_secret_arns" {
-  description = "Secrets Manager ARNs the API pod may read (its DB + Cognito secrets ONLY)."
+  description = "Secrets Manager ARNs the API pod may read (its DB credentials ONLY)."
   type        = list(string)
 }
 

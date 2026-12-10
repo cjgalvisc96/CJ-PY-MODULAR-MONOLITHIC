@@ -29,7 +29,7 @@ def create_task(
 def list_tasks(tenant: UUID = typer.Option(..., help="Tenant id")) -> None:
     query = container().tasks.list_tasks_query()
     results = run_in_context(tenant, lambda: query.execute())
-    for t in results:
+    for t in results.items:
         typer.echo(f"{t.id}  [{t.status:11}]  {t.title}")
 
 

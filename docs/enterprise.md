@@ -8,7 +8,7 @@ services LocalStack cannot run and substitutes in-cluster Postgres/Redis plus DE
 
 | Pillar | AWS services |
 |--------|--------------|
-| Identity | Amazon Cognito — user pool, app clients, groups → roles, MFA (see ADR-0002) |
+| Identity | Keycloak SSO (not an AWS service) — one realm, `todo-api` client, realm roles, `tenant_id` claim (see ADR-0007) |
 | Secrets & config | Secrets Manager + SSM Parameter Store + KMS, via External Secrets + IRSA |
 | Edge & TLS | ACM + CloudFront + AWS WAF, ALB/ingress, Route 53 |
 | Data | Aurora (Multi-AZ, PITR, KMS) + ElastiCache |
@@ -26,7 +26,7 @@ managed ones are gated off with `count = var.floci ? 0 : 1`.
 |------|-------|
 | Security/audit baseline (`security-baseline` module) | **landed** — CloudTrail, GuardDuty, Security Hub, IAM Access Analyzer |
 | WAF + ACM edge | planned |
-| Cognito-backed OIDC, config-driven from SSM | Cognito present; config-driven planned |
+| Keycloak-backed OIDC, config-driven from SSM | Keycloak present; config-driven planned |
 | Edge hardening — security headers, CORS fail-fast, error hygiene | planned |
 | Per-tenant + AI rate limits, DynamoDB idempotency | planned |
 | Supply chain — Trivy / SBOM / cosign in CI | planned |

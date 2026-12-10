@@ -77,8 +77,10 @@ None of these apply to a real EKS deploy:
 - **IRSA annotations are no-ops** — `eks.amazonaws.com/role-arn` needs an AWS OIDC
   provider; on the floci-EKS k3s cluster they are ignored (and `values-floci.yaml`
   leaves the role ARNs empty).
-- **AWS-backed features are inert** — Cognito, Bedrock and Aurora IAM auth have no
-  local backend. Use the `DEBUG` dev-auth header (`x-dev-tenant`) and the
-  `StubLlmClient` (`DEBUG=true`); `DB_*`/`REDIS_*` point at the in-cluster
-  Postgres/Redis.
+- **AWS-backed features are inert** — Bedrock and Aurora IAM auth have no
+  local backend. Use the `StubLlmClient` (`DEBUG=true`); `DB_*`/`REDIS_*` point at
+  the in-cluster Postgres/Redis.
+- **Keycloak runs in-cluster** — the `dependencies` kustomization deploys it in dev
+  mode with the `todo` realm imported, and `KEYCLOAK_URL` points at the `keycloak`
+  Service. The `DEBUG` dev-auth header (`x-dev-tenant`) still works as a shortcut.
 - **RLS still works** — it is pure PostgreSQL, so tenant isolation is real locally.

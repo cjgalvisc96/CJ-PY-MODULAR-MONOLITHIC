@@ -42,7 +42,7 @@ async def get_request_context(
 
     token = _bearer_token(authorization)
     if token:
-        authenticator = container.users.cognito_authenticator()
+        authenticator = container.users.authenticator()
         try:
             claims = await authenticator.verify(token)
         except AuthenticationError as exc:
@@ -64,7 +64,7 @@ async def get_request_context(
 
 
 def require_role(role: str) -> Callable[..., RequestContext]:
-    """Authorization dependency factory — gates on a Cognito group/role claim."""
+    """Authorization dependency factory — gates on a Keycloak realm-role claim."""
 
     def _checker(ctx: RequestContext = Depends(get_request_context)) -> RequestContext:
         if not ctx.has_role(role):

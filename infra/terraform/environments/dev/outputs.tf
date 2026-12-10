@@ -28,16 +28,6 @@ output "redis_endpoint" {
   value       = one(module.redis[*].primary_endpoint_address)
 }
 
-output "cognito_user_pool_id" {
-  description = "Cognito User Pool ID."
-  value       = one(module.cognito[*].user_pool_id)
-}
-
-output "cognito_app_client_id" {
-  description = "Cognito app client ID."
-  value       = one(module.cognito[*].app_client_id)
-}
-
 output "cdn_domain_name" {
   description = "CloudFront distribution domain name."
   value       = one(module.cdn[*].domain_name)

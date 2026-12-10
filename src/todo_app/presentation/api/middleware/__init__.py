@@ -1,4 +1,4 @@
-from todo_app.presentation.api.middleware.tenant_middleware import (
+from todo_app.presentation.api.middleware.request_context_middleware import (
     RequestContextMiddleware,
 )
 

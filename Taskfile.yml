@@ -673,6 +673,17 @@ tasks:
     cmds:
       - "{{.PY}} --group docs mkdocs build --strict"
 
+  docs:screenshots:
+    desc: 'Refresh the README screenshots with Playwright (needs the API on :8000 and docs:serve on :8001)'
+    vars:
+      SHOT: 'npx --yes playwright screenshot --full-page --viewport-size "1440,900" --wait-for-timeout 3000'
+      OUT: 'docs/assets/screenshots'
+    cmds:
+      - '{{.SHOT}} {{.API_URL | default "http://localhost:8000"}}/docs {{.OUT}}/api-swagger.png'
+      - '{{.SHOT}} http://127.0.0.1:8001/ {{.OUT}}/docs-home.png'
+      - '{{.SHOT}} http://127.0.0.1:8001/architecture/overview/ {{.OUT}}/docs-architecture.png'
+      - '{{.SHOT}} http://127.0.0.1:8001/architecture/multi-tenancy/ {{.OUT}}/docs-multi-tenancy.png'
+
   aurora:cli:
     desc: 'Open a psql shell on the floci Aurora (Postgres) backing'
     cmds:

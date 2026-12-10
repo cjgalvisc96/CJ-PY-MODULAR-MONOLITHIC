@@ -47,7 +47,7 @@ def _claims(tenant_id):
 
 
 def _container_with_auth(authenticator):
-    return SimpleNamespace(users=SimpleNamespace(cognito_authenticator=lambda: authenticator))
+    return SimpleNamespace(users=SimpleNamespace(authenticator=lambda: authenticator))
 
 
 async def _resolve(**kwargs):

@@ -1,5 +1,6 @@
 """GenerateTaskSuggestion use case."""
 
+import logging
 from typing import TYPE_CHECKING
 
 from todo_app.contexts.ai.application.dto.suggestion_dto import (
@@ -10,10 +11,8 @@ from todo_app.contexts.ai.domain.entities.ai_suggestion import AiSuggestion
 from todo_app.contexts.ai.domain.value_objects.model_identifier import ModelIdentifier
 from todo_app.contexts.ai.domain.value_objects.prompt_text import PromptText
 from todo_app.contexts.shared.domain.value_objects.tenant_id import TenantId
-from todo_app.core.logging import get_logger
 
 if TYPE_CHECKING:
-    from logging import Logger
     from uuid import UUID
 
     from todo_app.contexts.ai.application.ports.task_read_port import TaskBrief, TaskReadPort
@@ -21,6 +20,8 @@ if TYPE_CHECKING:
     from todo_app.contexts.ai.domain.repositories.suggestion_repository import (
         SuggestionRepository,
     )
+
+logger = logging.getLogger(__name__)
 
 
 class GenerateTaskSuggestionCommand:
@@ -30,13 +31,11 @@ class GenerateTaskSuggestionCommand:
         llm_client: LlmClient,
         task_read_port: TaskReadPort,
         model_id: str,
-        logger: Logger | None = None,
     ) -> None:
         self._repository = repository
         self._llm = llm_client
         self._tasks = task_read_port
         self._model = ModelIdentifier(model_id)
-        self._logger = logger or get_logger(__name__)
 
     async def execute(self, tenant_id: UUID, data: GenerateSuggestionInput) -> SuggestionOutput:
         briefs = await self._tasks.list_for_owner(data.owner_id)
@@ -49,14 +48,18 @@ class GenerateTaskSuggestionCommand:
             completion = await self._llm.complete(prompt, self._model)
             suggestion.complete(completion.text)
         except Exception as exc:
+            # Returned, not re-raised: raising would roll back the failure record.
             suggestion.fail(str(exc))
-            await self._repository.update(suggestion)
-            raise
+            logger.exception(
+                "ai.suggestion_failed",
+                extra={"tenant_id": str(tenant_id), "suggestion_id": str(suggestion.id.value)},
+            )
+        else:
+            logger.info(
+                "ai.suggestion_generated",
+                extra={"tenant_id": str(tenant_id), "suggestion_id": str(suggestion.id.value)},
+            )
         await self._repository.update(suggestion)
-        self._logger.info(
-            "ai.suggestion_generated",
-            extra={"tenant_id": str(tenant_id), "suggestion_id": str(suggestion.id.value)},
-        )
         return SuggestionOutput.from_entity(suggestion)
 
     @staticmethod
