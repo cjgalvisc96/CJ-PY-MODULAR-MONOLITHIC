@@ -1,12 +1,11 @@
-"""SharedContainer — composition root; the only place allowed to wire all three layers."""
+"""Wires the shared kernel."""
 
 from dependency_injector import containers, providers
 from redis.asyncio import Redis
 
-from todo_app.contexts.shared.infrastructure.cache.redis_cache import RedisCache
-from todo_app.contexts.shared.infrastructure.db.session import Database
-from todo_app.contexts.shared.infrastructure.db.unit_of_work import UnitOfWork
-from todo_app.contexts.shared.infrastructure.messaging.in_memory_bus import (
+from todo_app.contexts.shared.infrastructure.cache import RedisCache
+from todo_app.contexts.shared.infrastructure.database import Database, UnitOfWork
+from todo_app.contexts.shared.infrastructure.event_bus import (
     InMemoryEventPublisher,
 )
 

@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from starlette.testclient import TestClient
 
-from todo_app.presentation.api.middleware.rate_limit import RateLimitMiddleware
+from todo_app.presentation.api.middleware import RateLimitMiddleware
 
 
 class FakeRedis:

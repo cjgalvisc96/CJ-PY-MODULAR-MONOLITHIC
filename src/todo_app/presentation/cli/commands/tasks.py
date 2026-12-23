@@ -2,7 +2,7 @@ from uuid import UUID
 
 import typer
 
-from todo_app.contexts.tasks.application.dto.task_dto import CreateTaskInput
+from todo_app.contexts.tasks.application.dto import CreateTaskInput
 from todo_app.presentation.cli.runtime import container, run
 
 app = typer.Typer(help="Task operational commands.")

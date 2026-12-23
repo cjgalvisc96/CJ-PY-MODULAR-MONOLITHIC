@@ -59,6 +59,7 @@ nav:
       - 0006 Least-Privilege IAM via IRSA: adr/0006-least-privilege-iam-irsa.md
       - 0007 Keycloak SSO over Cognito: adr/0007-keycloak-sso-over-cognito.md
       - 0008 Single-Tenant Data Model: adr/0008-single-tenant.md
+      - 0009 Contracts Between Contexts: adr/0009-contracts-between-contexts.md
   - Development:
       - Setup: development/setup.md
       - Testing: development/testing.md

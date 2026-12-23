@@ -2,7 +2,7 @@ from uuid import UUID
 
 import typer
 
-from todo_app.contexts.ai.application.dto.suggestion_dto import GenerateSuggestionInput
+from todo_app.contexts.ai.application.dto import GenerateSuggestionInput
 from todo_app.presentation.cli.runtime import container, run
 
 app = typer.Typer(help="AI suggestion commands.")

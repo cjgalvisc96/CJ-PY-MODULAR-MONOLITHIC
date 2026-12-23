@@ -4,7 +4,7 @@ import asyncio
 from typing import TYPE_CHECKING
 
 from todo_app.core.config import get_settings
-from todo_app.core.di.container import ApplicationContainer, build_container
+from todo_app.core.container import ApplicationContainer, build_container
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable

@@ -3,7 +3,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
-from todo_app.contexts.shared.application.page import Page
+from todo_app.contexts.shared.application.pagination import Page
 
 
 class PageResponse[T](BaseModel):

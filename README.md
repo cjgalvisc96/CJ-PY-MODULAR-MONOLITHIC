@@ -81,9 +81,9 @@ All paths are under `/api/v1`. List endpoints are paginated with `limit` and `of
 flowchart TD
     API[presentation/api · FastAPI] --> ROOT
     CLI[presentation/cli · Typer] --> ROOT
-    ROOT[core/di · ApplicationContainer] --> users & tasks & ai
-    tasks -. user lookup port .-> users
-    ai -. task read port .-> tasks
+    ROOT[core/container.py · ApplicationContainer] --> users & tasks & ai
+    tasks -. users contract .-> users
+    ai -. tasks contract .-> tasks
     users & tasks & ai --> shared[shared kernel]
     shared --> PG[(PostgreSQL)]
     shared --> REDIS[(Redis)]
@@ -94,7 +94,7 @@ flowchart TD
 Three rules hold everywhere, and each is enforced:
 
 - **Layer direction and context isolation.** Contexts never import each other; the two cross-context
-  reads go through ports wired at the root container. Checked by `task check:architecture`
+  reads go through contracts in `contexts/shared/contracts`, wired at the root container. Checked by `task check:architecture`
   (import-linter).
 - **Every endpoint is authenticated.** The API verifies a Keycloak access token on each request,
   and admin operations require the `admin` realm role.
@@ -121,15 +121,14 @@ The rationale for each decision is recorded in [`docs/adr/`](docs/adr/index.md).
 
 ```bash
 task test:unit            # unit tier, no Postgres or Docker needed
-task test:integration     # repositories against SQLite
-task check:quality        # ruff, pyright, vulture, coverage gate
-task check:architecture   # import-linter contracts
+task test:integration     # repositories and the HTTP API, on SQLite
+task check:all            # every gate: ruff, pyright, vulture, coverage, architecture
 ```
 
 | Path | Purpose |
 |---|---|
 | `src/todo_app/contexts/` | Bounded contexts, each a `domain/application/infrastructure` slice plus `container.py` |
-| `src/todo_app/core/` | Settings, root `ApplicationContainer`, ORM model registry, logging, telemetry |
+| `src/todo_app/core/` | Settings, root `ApplicationContainer`, logging, telemetry |
 | `src/todo_app/presentation/` | `api/` (FastAPI) and `cli/` (Typer), which call application use cases only |
 | `src/todo_app/scripts/` | One-shot operational entry points (the demo-data seeder) |
 | `migrations/` | Atlas migrations |
@@ -137,6 +136,7 @@ task check:architecture   # import-linter contracts
 | `infra/` | Helm chart, GitOps registration, local datastores, Terraform and Terragrunt |
 | `observability/` | OpenTelemetry collector config and Grafana dashboards |
 | `docs/` | MkDocs site |
+| `.harness/` | Guidance for AI agents (roles, rules, skills); `AGENTS.md` and `.claude/` link to it |
 
 Console scripts installed by `uv`:
 

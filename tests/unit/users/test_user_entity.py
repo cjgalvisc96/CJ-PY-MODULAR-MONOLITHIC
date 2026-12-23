@@ -1,9 +1,8 @@
 import pytest
 
 from todo_app.contexts.shared.domain.exceptions import DomainValidationError
-from todo_app.contexts.shared.domain.value_objects.email import Email
-from todo_app.contexts.users.domain.entities.user import User
-from todo_app.contexts.users.domain.value_objects.role import Role
+from todo_app.contexts.shared.domain.value_objects import Email
+from todo_app.contexts.users.domain.entities import Role, User
 
 
 def _register(**kw) -> User:

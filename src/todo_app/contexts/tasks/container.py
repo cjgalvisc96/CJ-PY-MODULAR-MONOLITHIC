@@ -1,29 +1,30 @@
-"""Wires the tasks context; cross-layer imports are confined here."""
+"""Wires the tasks context — the one place that knows which adapter backs each port."""
 
 from dependency_injector import containers, providers
 
-from todo_app.contexts.tasks.application.commands.complete_task import CompleteTaskCommand
-from todo_app.contexts.tasks.application.commands.create_task import CreateTaskCommand
-from todo_app.contexts.tasks.application.commands.update_task import UpdateTaskCommand
-from todo_app.contexts.tasks.application.queries.get_task import GetTaskQuery
-from todo_app.contexts.tasks.application.queries.list_tasks import ListTasksQuery
-from todo_app.contexts.tasks.infrastructure.db.repositories.sqlalchemy_task_repository import (
+from todo_app.contexts.tasks.application.commands import (
+    CompleteTaskCommand,
+    CreateTaskCommand,
+    UpdateTaskCommand,
+)
+from todo_app.contexts.tasks.application.queries import GetTaskQuery, ListTasksQuery
+from todo_app.contexts.tasks.application.service import TaskContractService
+from todo_app.contexts.tasks.infrastructure.repositories import (
     SqlAlchemyTaskRepository,
 )
 
 
 class TasksContainer(containers.DeclarativeContainer):
-    config = providers.Configuration()
     shared = providers.DependenciesContainer()
 
-    user_lookup = providers.Dependency()
+    user_service = providers.Dependency()  # the users contract, passed in by the root
 
     task_repository = providers.Factory(SqlAlchemyTaskRepository)
 
     create_task_command = providers.Factory(
         CreateTaskCommand,
         repository=task_repository,
-        user_lookup=user_lookup,
+        users=user_service,
         publisher=shared.event_publisher,
     )
     complete_task_command = providers.Factory(
@@ -35,3 +36,6 @@ class TasksContainer(containers.DeclarativeContainer):
 
     get_task_query = providers.Factory(GetTaskQuery, repository=task_repository)
     list_tasks_query = providers.Factory(ListTasksQuery, repository=task_repository)
+
+    # What other contexts receive: the contract, never this context's internals.
+    task_service = providers.Factory(TaskContractService, repository=task_repository)

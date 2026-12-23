@@ -1,5 +1,5 @@
-from todo_app.contexts.shared.domain.entities.aggregate import AggregateRoot
-from todo_app.contexts.shared.domain.events.base import DomainEvent
+from todo_app.contexts.shared.domain.entities import AggregateRoot
+from todo_app.contexts.shared.domain.events import DomainEvent
 
 
 def test_aggregate_records_and_pulls_events():

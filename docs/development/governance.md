@@ -14,7 +14,7 @@ change.
 | **import-linter** | Architectural boundary enforcement (layers + context isolation) | `pyproject.toml` |
 | **pytest** | Test execution + coverage gate (≥ 97%) | see [Testing](testing.md) |
 
-Dependencies are managed with **uv** and grouped into `prod`, `dev`, `lint`, and `test` in
+Dependencies are managed with **uv** and grouped into `dev`, `test` and `docs` in
 `pyproject.toml`.
 
 ## Quality gate
@@ -45,11 +45,11 @@ the system's hard rules:
   [Layering](../architecture/layering.md).
 - **Independence contract (between contexts)** — `users`, `tasks`, and `ai` cannot import each
   other's internals. Only the `shared` kernel is a permitted common dependency. Cross-context
-  access goes through explicit ports wired at the root. See
+  access goes through the contracts in `contexts/shared/contracts/`, wired at the root. See
   [Bounded Contexts](../architecture/bounded-contexts.md).
-- **Presentation contract** — `presentation` may import `application` (and domain types for
-  serialization) but not `infrastructure` or DB models. Serializers depend on **entities, not DB
-  models**.
+- **Presentation contract** — `presentation` may import `application` but not a context's
+  `infrastructure` or DB models, and only `presentation` may import FastAPI. Serializers depend on
+  **DTOs, not DB models**.
 - **The `container.py` exception** — only `container.py` modules may import across all three layers
   of a context. This is the single, explicit exception to the layered contract.
 
@@ -59,5 +59,5 @@ the codebase grows — which is exactly the failure mode a modular monolith is m
 ## CI
 
 CI runs the same gates a developer runs locally. A change must pass
-`task check:quality && task check:architecture && task test:coverage` to merge. The Claude harness
-bundles this as the `quality-gate` command (`.claude/commands/quality-gate.md`).
+`task check:all` to merge. The agent harness documents this as the `quality-gate` command
+(`.harness/commands/quality-gate.md`).

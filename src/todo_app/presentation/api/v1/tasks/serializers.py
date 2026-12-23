@@ -3,7 +3,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from todo_app.contexts.tasks.application.dto.task_dto import (
+from todo_app.contexts.tasks.application.dto import (
     CreateTaskInput,
     TaskOutput,
     UpdateTaskInput,

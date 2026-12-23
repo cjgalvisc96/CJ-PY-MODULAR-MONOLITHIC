@@ -3,12 +3,12 @@
 import logging
 from typing import TYPE_CHECKING
 
-from todo_app.contexts.ai.application.dto.suggestion_dto import GenerateSuggestionInput
+from todo_app.contexts.ai.application.dto import GenerateSuggestionInput
 
 if TYPE_CHECKING:
     from uuid import UUID
 
-    from todo_app.core.di.container import ApplicationContainer
+    from todo_app.core.container import ApplicationContainer
 
 logger = logging.getLogger("todo_app.background")
 
@@ -25,8 +25,3 @@ async def generate_suggestion_in_background(
             )
         except Exception:
             logger.exception("background suggestion generation failed")
-
-
-async def notify(message: str) -> None:
-    """Placeholder notification dispatch (e.g. email/SNS in the cloud)."""
-    logger.info("notification: %s", message)

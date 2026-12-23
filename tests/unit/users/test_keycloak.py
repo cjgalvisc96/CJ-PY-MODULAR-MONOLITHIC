@@ -5,7 +5,7 @@ from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from jose import jwk, jwt
 
-from todo_app.contexts.users.infrastructure.auth.keycloak import (
+from todo_app.contexts.users.infrastructure.keycloak import (
     InvalidTokenError,
     KeycloakAuthenticator,
 )

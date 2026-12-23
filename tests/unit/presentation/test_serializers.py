@@ -3,9 +3,9 @@
 from datetime import date
 from uuid import uuid4
 
-from todo_app.contexts.ai.application.dto.suggestion_dto import SuggestionOutput
-from todo_app.contexts.tasks.application.dto.task_dto import TaskOutput
-from todo_app.contexts.users.application.dto.user_dto import UserOutput
+from todo_app.contexts.ai.application.dto import SuggestionOutput
+from todo_app.contexts.tasks.application.dto import TaskOutput
+from todo_app.contexts.users.application.dto import UserOutput
 from todo_app.presentation.api.v1.ai.serializers import (
     GenerateSuggestionRequest,
     SuggestionResponse,

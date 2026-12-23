@@ -54,13 +54,13 @@ Runs on pushes and PRs to `main`. After `uv sync` it runs, in order:
 1. `task check:linter` (ruff)
 2. `task check:types` (pyright)
 3. `task check:deadcode` (vulture)
-4. `task check:architecture` (import-linter contracts)
+4. `task check:architecture` (import-linter contracts + `tests/architecture`)
 5. `task test:coverage` — unit + integration at the **≥ 97 %** gate
 
 **No PostgreSQL or Docker is needed.** The suite is unit + integration only: the integration tier runs
 on throwaway SQLite (see [Testing](../development/testing.md)). The FastAPI presentation layer is
-covered by pure-unit tests that call handlers/middleware directly, so coverage holds at ≥ 97 % without
-a live app or database. `concurrency` cancels superseded `ci` runs per ref.
+covered by unit tests that call handlers directly and by integration tests that send requests through
+the ASGI app in-process, so no live app or database server is needed. `concurrency` cancels superseded `ci` runs per ref.
 
 ### `terraform` job — app cloud resources on floci
 

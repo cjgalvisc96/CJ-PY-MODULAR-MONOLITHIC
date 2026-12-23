@@ -3,8 +3,7 @@ from datetime import date
 import pytest
 
 from todo_app.contexts.shared.domain.exceptions import DomainValidationError
-from todo_app.contexts.tasks.domain.entities.task import OwnerId, Task
-from todo_app.contexts.tasks.domain.value_objects.task_status import TaskStatus
+from todo_app.contexts.tasks.domain.entities import OwnerId, Task, TaskStatus
 
 
 def _create(**kw) -> Task:

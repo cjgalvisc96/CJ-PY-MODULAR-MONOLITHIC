@@ -2,10 +2,8 @@ import io
 import json
 
 from todo_app.contexts.ai.container import _build_llm_client
-from todo_app.contexts.ai.domain.value_objects.model_identifier import ModelIdentifier
-from todo_app.contexts.ai.domain.value_objects.prompt_text import PromptText
-from todo_app.contexts.ai.infrastructure.bedrock.bedrock_client import BedrockLlmClient
-from todo_app.contexts.ai.infrastructure.bedrock.stub_client import StubLlmClient
+from todo_app.contexts.ai.domain.entities import ModelIdentifier, PromptText
+from todo_app.contexts.ai.infrastructure.llm import BedrockLlmClient, StubLlmClient
 
 
 class _FakeBedrock:

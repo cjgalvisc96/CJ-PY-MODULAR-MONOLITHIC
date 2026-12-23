@@ -1,0 +1,70 @@
+# Receives OTLP from the app and fans it out:
+#   traces  -> Tempo, and -> spanmetrics, which turns database spans into per-operation metrics
+#   metrics -> an endpoint Prometheus scrapes on :8889
+#   logs    -> Loki
+receivers:
+  otlp:
+    protocols:
+      grpc:
+        endpoint: 0.0.0.0:4317
+
+processors:
+  # Refuse data instead of running out of memory.
+  memory_limiter:
+    check_interval: 1s
+    limit_percentage: 80
+    spike_limit_percentage: 25
+  batch:
+    timeout: 5s
+  # A database call made outside a request (the health check's ping) is not worth a trace.
+  filter/orphan_spans:
+    error_mode: ignore
+    traces:
+      span:
+        - kind == SPAN_KIND_CLIENT and parent_span_id == SpanID(0x0000000000000000)
+  # Only outgoing calls (database operations) become span metrics: requests already
+  # have HTTP metrics, and their span names can contain ids.
+  filter/client_spans:
+    error_mode: ignore
+    traces:
+      span:
+        - kind != SPAN_KIND_CLIENT
+
+connectors:
+  # Call counts and durations per span name.
+  spanmetrics:
+    histogram:
+      explicit:
+        buckets: [2ms, 5ms, 10ms, 25ms, 50ms, 100ms, 250ms, 500ms, 1s, 2.5s]
+    metrics_flush_interval: 15s
+
+exporters:
+  otlp/tempo:
+    endpoint: todo-app-tempo:4317
+    tls:
+      insecure: true
+  otlphttp/loki:
+    endpoint: http://todo-app-loki:3100/otlp
+  prometheus:
+    endpoint: 0.0.0.0:8889
+    resource_to_telemetry_conversion:
+      enabled: true # service.name becomes the service_name label
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, filter/orphan_spans, batch]
+      exporters: [otlp/tempo]
+    traces/spanmetrics:
+      receivers: [otlp]
+      processors: [memory_limiter, filter/orphan_spans, filter/client_spans]
+      exporters: [spanmetrics]
+    metrics:
+      receivers: [otlp, spanmetrics]
+      processors: [memory_limiter, batch]
+      exporters: [prometheus]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlphttp/loki]

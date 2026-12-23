@@ -6,7 +6,7 @@ readme = "README.md"
 requires-python = ">=3.14"
 authors = [{ name = "Cristian Galvis", email = "cjgalvisc@unal.edu.co" }]
 dependencies = [
-    "fastapi>=0.111",
+    "fastapi>=0.168",  # built-in OpenTelemetry (FastAPI(telemetry=...))
     "uvicorn[standard]>=0.30",
     "pydantic[email]>=2.7",
     "pydantic-settings>=2.3",
@@ -19,6 +19,12 @@ dependencies = [
     "python-jose[cryptography]>=3.3",
     "httpx>=0.27",
     "prometheus-client>=0.20",  # /metrics for Prometheus scraping
+    "opentelemetry-sdk>=1.46",
+    "opentelemetry-exporter-otlp-proto-grpc>=1.46",
+    "opentelemetry-instrumentation-botocore>=0.67b0",
+    "opentelemetry-instrumentation-logging>=0.67b0",
+    "opentelemetry-instrumentation-redis>=0.67b0",
+    "opentelemetry-instrumentation-sqlalchemy>=0.67b0",
 ]
 
 [project.scripts]
@@ -32,6 +38,7 @@ dev = [
     "pyright>=1.1.370",
     "import-linter>=2.0",
     "vulture>=2.11",
+    "atlas-provider-sqlalchemy>=0.2",  # prints the models' DDL for `task atlas:diff`
 ]
 test = [
     "pytest>=8.2",
@@ -40,27 +47,15 @@ test = [
     "pytest-xdist>=3.5",      # parallel test execution (-n)
     "pytest-randomly>=3.15",  # randomized test order each run
     "aiosqlite>=0.20",
-    "asgi-lifespan>=2.1",
-]
-lint = [
-    "ruff>=0.5",
 ]
 docs = [
     "mkdocs-material>=9.5",
 ]
-observability = [
-    "opentelemetry-sdk>=1.25",
-    "opentelemetry-exporter-otlp>=1.25",
-    "opentelemetry-instrumentation-fastapi>=0.46b0",
-    "opentelemetry-instrumentation-sqlalchemy>=0.46b0",
-    "opentelemetry-instrumentation-redis>=0.46b0",
-    "opentelemetry-instrumentation-botocore>=0.46b0",
-]
 
 [tool.uv]
-# Provision dev + test + lint by default so `uv run <tool>` (and every Taskfile
-# target) works on a freshly synced env — `observability` stays opt-in.
-default-groups = ["dev", "test", "lint"]
+# Provision dev + test by default so `uv run <tool>` (and every Taskfile
+# target) works on a freshly synced env.
+default-groups = ["dev", "test"]
 
 [build-system]
 requires = ["hatchling"]
@@ -164,16 +159,17 @@ modules = [
     "todo_app.contexts.tasks",
     "todo_app.contexts.ai",
 ]
-# No ignores needed: contexts never import each other's internals. The only
-# place that sees two contexts at once is the root composition (core/di), which
-# is outside these modules and therefore unconstrained by this contract.
+# Contexts talk to each other only through the contracts in
+# `contexts/shared/contracts/` (messages + a service Protocol, like a .proto);
+# core/container.py passes the provider's implementation to the consumer.
 
 # --- Domain purity: no framework leakage into domain layers ---
 [[tool.importlinter.contracts]]
-name = "Domain layers are framework-free"
+name = "Domain layers and contracts are framework-free"
 type = "forbidden"
 source_modules = [
     "todo_app.contexts.shared.domain",
+    "todo_app.contexts.shared.contracts",
     "todo_app.contexts.users.domain",
     "todo_app.contexts.tasks.domain",
     "todo_app.contexts.ai.domain",
@@ -189,6 +185,19 @@ forbidden_modules = [
     "dependency_injector",
 ]
 
+# --- Contracts are plain data and interfaces: they depend on nothing else ---
+[[tool.importlinter.contracts]]
+name = "Contracts import no layer"
+type = "forbidden"
+source_modules = ["todo_app.contexts.shared.contracts"]
+forbidden_modules = [
+    "todo_app.contexts.shared.domain",
+    "todo_app.contexts.shared.application",
+    "todo_app.contexts.shared.infrastructure",
+    "todo_app.core",
+    "todo_app.presentation",
+]
+
 # --- Shared kernel direction: contexts depend on shared, never the reverse ---
 [[tool.importlinter.contracts]]
 name = "Shared kernel does not import bounded contexts"
@@ -199,6 +208,13 @@ forbidden_modules = [
     "todo_app.contexts.tasks",
     "todo_app.contexts.ai",
 ]
+
+# --- The web framework stays in the presentation layer ---
+[[tool.importlinter.contracts]]
+name = "Only presentation imports the web framework"
+type = "forbidden"
+source_modules = ["todo_app.contexts", "todo_app.core"]
+forbidden_modules = ["fastapi"]
 
 # --- Presentation must not reach into infrastructure or DB models directly ---
 [[tool.importlinter.contracts]]

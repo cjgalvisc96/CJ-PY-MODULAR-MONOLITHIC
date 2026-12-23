@@ -3,6 +3,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, status
 
 from todo_app.contexts.shared.application.request_context import RequestContext
+from todo_app.core.container import ApplicationContainer
 from todo_app.presentation.api.caching import cached
 from todo_app.presentation.api.dependencies import (
     get_container,
@@ -10,7 +11,6 @@ from todo_app.presentation.api.dependencies import (
     require_role,
 )
 from todo_app.presentation.api.pagination import PageResponse
-from todo_app.presentation.api.runtime import get_uow
 from todo_app.presentation.api.v1.users.serializers import (
     ChangeRoleRequest,
     RegisterUserRequest,
@@ -24,11 +24,10 @@ router = APIRouter(prefix="/users", tags=["users"])
 async def register_user(
     payload: RegisterUserRequest,
     ctx: RequestContext = Depends(require_role("admin")),
-    container=Depends(get_container),
-    uow=Depends(get_uow),
+    container: ApplicationContainer = Depends(get_container),
 ) -> UserResponse:
     command = container.users.register_user_command()
-    async with uow.begin():
+    async with container.shared.unit_of_work().begin():
         result = await command.execute(payload.to_input())
     return UserResponse.from_output(result)
 
@@ -38,11 +37,10 @@ async def list_users(
     limit: int = 50,
     offset: int = 0,
     ctx: RequestContext = Depends(get_request_context),
-    container=Depends(get_container),
-    uow=Depends(get_uow),
+    container: ApplicationContainer = Depends(get_container),
 ) -> PageResponse[UserResponse]:
     query = container.users.list_users_query()
-    async with uow.begin():
+    async with container.shared.unit_of_work().begin():
         page = await query.execute(limit=limit, offset=offset)
     return PageResponse.from_page(page, UserResponse.from_output)
 
@@ -51,12 +49,11 @@ async def list_users(
 async def get_user(
     user_id: UUID,
     ctx: RequestContext = Depends(get_request_context),
-    container=Depends(get_container),
-    uow=Depends(get_uow),
+    container: ApplicationContainer = Depends(get_container),
 ) -> UserResponse:
     async def produce() -> UserResponse:
         query = container.users.get_user_query()
-        async with uow.begin():
+        async with container.shared.unit_of_work().begin():
             return UserResponse.from_output(await query.execute(user_id))
 
     cache = container.shared.cache()
@@ -68,11 +65,10 @@ async def change_role(
     user_id: UUID,
     payload: ChangeRoleRequest,
     ctx: RequestContext = Depends(require_role("admin")),
-    container=Depends(get_container),
-    uow=Depends(get_uow),
+    container: ApplicationContainer = Depends(get_container),
 ) -> UserResponse:
     command = container.users.change_user_role_command()
-    async with uow.begin():
+    async with container.shared.unit_of_work().begin():
         result = await command.execute(user_id, payload.role)
     await container.shared.cache().invalidate("users", str(user_id))
     return UserResponse.from_output(result)

@@ -7,7 +7,7 @@
       "request": "launch",
       "module": "uvicorn",
       "args": [
-        "todo_app.main:app",
+        "todo_app.presentation.api.main:app",
         "--host", "0.0.0.0",
         "--port", "8000",
         "--reload"

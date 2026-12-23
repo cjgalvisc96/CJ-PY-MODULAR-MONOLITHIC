@@ -2,18 +2,19 @@ from uuid import uuid4
 
 import pytest
 
-from tests.support.fakes import FakeEventPublisher, FakeTaskRepository, FakeUserLookup
+from tests.support.fakes import FakeEventPublisher, FakeTaskRepository, FakeUserService
+from todo_app.contexts.shared.contracts.users import UserSummary
 from todo_app.contexts.shared.domain.exceptions import (
     DomainValidationError,
     EntityNotFoundError,
 )
-from todo_app.contexts.tasks.application.commands.complete_task import CompleteTaskCommand
-from todo_app.contexts.tasks.application.commands.create_task import CreateTaskCommand
-from todo_app.contexts.tasks.application.commands.update_task import UpdateTaskCommand
-from todo_app.contexts.tasks.application.dto.task_dto import CreateTaskInput, UpdateTaskInput
-from todo_app.contexts.tasks.application.ports.user_lookup import UserSummary
-from todo_app.contexts.tasks.application.queries.get_task import GetTaskQuery
-from todo_app.contexts.tasks.application.queries.list_tasks import ListTasksQuery
+from todo_app.contexts.tasks.application.commands import (
+    CompleteTaskCommand,
+    CreateTaskCommand,
+    UpdateTaskCommand,
+)
+from todo_app.contexts.tasks.application.dto import CreateTaskInput, UpdateTaskInput
+from todo_app.contexts.tasks.application.queries import GetTaskQuery, ListTasksQuery
 
 pytestmark = pytest.mark.asyncio
 
@@ -34,13 +35,13 @@ def owner_id():
 
 
 @pytest.fixture
-def lookup(owner_id):
-    return FakeUserLookup({owner_id: UserSummary(owner_id, "Ann", True)})
+def users(owner_id):
+    return FakeUserService({owner_id: UserSummary(owner_id, "Ann", True)})
 
 
 @pytest.fixture
-def create(repo, lookup, publisher):
-    return CreateTaskCommand(repo, lookup, publisher)
+def create(repo, users, publisher):
+    return CreateTaskCommand(repo, users, publisher)
 
 
 async def test_create_task_validates_owner_and_publishes(create, publisher, owner_id):
@@ -56,8 +57,8 @@ async def test_create_task_unknown_owner_rejected(create):
 
 async def test_create_task_inactive_owner_rejected(repo, publisher):
     inactive = uuid4()
-    lookup = FakeUserLookup({inactive: UserSummary(inactive, "Gone", False)})
-    cmd = CreateTaskCommand(repo, lookup, publisher)
+    users = FakeUserService({inactive: UserSummary(inactive, "Gone", False)})
+    cmd = CreateTaskCommand(repo, users, publisher)
     with pytest.raises(DomainValidationError):
         await cmd.execute(CreateTaskInput(inactive, "x"))
 
@@ -85,8 +86,6 @@ async def test_update_missing_task_raises(repo):
 
 
 async def test_get_missing_task_raises(repo):
-    from todo_app.contexts.tasks.application.queries.get_task import GetTaskQuery
-
     with pytest.raises(EntityNotFoundError):
         await GetTaskQuery(repo).execute(uuid4())
 

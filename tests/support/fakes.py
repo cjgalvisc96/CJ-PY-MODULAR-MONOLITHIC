@@ -5,37 +5,33 @@ Unit tests for the application layer use these — no DB, no AWS, no FastAPI.
 
 from typing import TYPE_CHECKING
 
-from todo_app.contexts.ai.application.ports.task_read_port import TaskBrief, TaskReadPort
-from todo_app.contexts.ai.domain.ports.llm_client import LlmClient, LlmCompletion
-from todo_app.contexts.ai.domain.repositories.suggestion_repository import (
+from todo_app.contexts.ai.domain.ports import LlmClient, LlmCompletion
+from todo_app.contexts.ai.domain.repositories import (
     SuggestionRepository,
 )
-from todo_app.contexts.tasks.application.ports.user_lookup import UserLookupPort, UserSummary
-from todo_app.contexts.tasks.domain.repositories.task_repository import TaskRepository
-from todo_app.contexts.users.domain.repositories.user_repository import UserRepository
+from todo_app.contexts.shared.contracts.tasks import TaskService, TaskSummary
+from todo_app.contexts.shared.contracts.users import UserService, UserSummary
+from todo_app.contexts.tasks.domain.repositories import TaskRepository
+from todo_app.contexts.users.domain.repositories import UserRepository
 
 if TYPE_CHECKING:
     from uuid import UUID
 
-    from todo_app.contexts.ai.domain.entities.ai_suggestion import AiSuggestion
-    from todo_app.contexts.ai.domain.value_objects.model_identifier import ModelIdentifier
-    from todo_app.contexts.ai.domain.value_objects.prompt_text import PromptText
-    from todo_app.contexts.ai.domain.value_objects.suggestion_id import SuggestionId
-    from todo_app.contexts.shared.domain.events.base import DomainEvent
-    from todo_app.contexts.shared.domain.value_objects.email import Email
-    from todo_app.contexts.tasks.domain.entities.task import OwnerId, Task
-    from todo_app.contexts.tasks.domain.value_objects.task_id import TaskId
-    from todo_app.contexts.tasks.domain.value_objects.task_status import TaskStatus
-    from todo_app.contexts.users.domain.entities.user import User
-    from todo_app.contexts.users.domain.value_objects.user_id import UserId
+    from todo_app.contexts.ai.domain.entities import (
+        AiSuggestion,
+        ModelIdentifier,
+        PromptText,
+        SuggestionId,
+    )
+    from todo_app.contexts.shared.domain.events import DomainEvent
+    from todo_app.contexts.shared.domain.value_objects import Email
+    from todo_app.contexts.tasks.domain.entities import OwnerId, Task, TaskId, TaskStatus
+    from todo_app.contexts.users.domain.entities import User, UserId
 
 
 class FakeEventPublisher:
     def __init__(self) -> None:
         self.published: list[DomainEvent] = []
-
-    async def publish(self, event: DomainEvent) -> None:
-        self.published.append(event)
 
     async def publish_all(self, events: list[DomainEvent]) -> None:
         self.published.extend(events)
@@ -139,20 +135,17 @@ class FakeLlmClient(LlmClient):
         return LlmCompletion(text=self._reply, model=str(model))
 
 
-class FakeUserLookup(UserLookupPort):
+class FakeUserService(UserService):
     def __init__(self, users: dict[UUID, UserSummary] | None = None) -> None:
         self._users = users or {}
 
-    def add(self, summary: UserSummary) -> None:
-        self._users[summary.id] = summary
-
-    async def find(self, user_id: UUID) -> UserSummary | None:
+    async def get_user(self, user_id: UUID) -> UserSummary | None:
         return self._users.get(user_id)
 
 
-class FakeTaskRead(TaskReadPort):
-    def __init__(self, briefs: list[TaskBrief] | None = None) -> None:
-        self._briefs = briefs or []
+class FakeTaskService(TaskService):
+    def __init__(self, tasks: list[TaskSummary] | None = None) -> None:
+        self._tasks = tasks or []
 
-    async def list_for_owner(self, owner_id: UUID, *, limit: int = 20) -> list[TaskBrief]:
-        return self._briefs[:limit]
+    async def list_tasks_for_owner(self, owner_id: UUID, *, limit: int = 20) -> list[TaskSummary]:
+        return self._tasks[:limit]

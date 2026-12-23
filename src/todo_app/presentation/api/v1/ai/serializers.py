@@ -2,7 +2,7 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-from todo_app.contexts.ai.application.dto.suggestion_dto import (
+from todo_app.contexts.ai.application.dto import (
     GenerateSuggestionInput,
     SuggestionOutput,
 )

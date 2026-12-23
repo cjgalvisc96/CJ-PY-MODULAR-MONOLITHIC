@@ -50,7 +50,7 @@ cp .env.example .env     # gitignored; task env:create also seeds it
 ## Bootstrap + run
 
 ```bash
-task env:create     # uv venv (Python 3.14) + sync dev/test/lint groups + seed .env
+task env:create     # uv venv (Python 3.14) + sync dev/test groups + seed .env
 task docker:up      # ordered bring-up (floci → terraform → atlas → seed → API), then tails logs
 task docker:down    # stop + clean caches
 task docker:verify  # end-to-end check: app, Aurora, ElastiCache, schema, floci ECR/SSM
@@ -89,14 +89,16 @@ Installed by `uv` as console scripts (used by the container and locally):
 | `check:linter` / `check:types` / `check:deadcode` | ruff / pyright / vulture |
 | `check:quality` | ruff + pyright + vulture + coverage gate (≥ 97%) |
 | `check:architecture` | import-linter contracts (layers + context boundaries) |
+| `check:all` | every gate: quality + architecture |
 | `test:unit` / `test:integration` / `test:coverage` | test pyramid |
 | `docker:up` / `docker:down` / `prune` / `docker:verify` | local stack lifecycle |
 | `docker:shell` / `docker:logs` | shell / logs in the running stack |
-| `atlas:migrate` / `atlas:status` / `atlas:new` / `atlas:hash` | DB migrations (Atlas) |
+| `atlas:migrate` / `atlas:status` / `atlas:diff` / `atlas:new` / `atlas:hash` | DB migrations (Atlas) |
 | `seed:demo` | re-run the demo-data seeder |
 | `aurora:cli` / `cache:cli` | psql / valkey-cli on the datastores |
 | `terraform:*` | cloud (Terragrunt) and `ENV=local` floci provisioning |
 | `ecr:*` / `k8s:trivy` | image build/push + Helm scan |
+| `observability:up` / `observability:down` | collector, Tempo, Loki, Prometheus and Grafana |
 | `docs:serve` / `docs:build` | the mkdocs documentation site |
 | `clean:cache` | remove venv + tooling/infra caches |
 
@@ -109,7 +111,7 @@ task test:unit            # fast feedback
 ```
 
 The full pre-merge gate mirrors CI — see the `quality-gate` command
-(`.claude/commands/quality-gate.md`) and the [Governance](governance.md) page.
+(`.harness/commands/quality-gate.md`) and the [Governance](governance.md) page.
 
 ## VSCode debugging
 

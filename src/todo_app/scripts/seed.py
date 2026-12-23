@@ -12,10 +12,10 @@ from pathlib import Path
 from uuid import UUID
 
 from todo_app.contexts.shared.domain.exceptions import ConflictError
-from todo_app.contexts.tasks.application.dto.task_dto import CreateTaskInput
-from todo_app.contexts.users.application.dto.user_dto import RegisterUserInput
+from todo_app.contexts.tasks.application.dto import CreateTaskInput
+from todo_app.contexts.users.application.dto import RegisterUserInput
 from todo_app.core.config import get_settings
-from todo_app.core.di.container import ApplicationContainer, build_container
+from todo_app.core.container import ApplicationContainer, build_container
 
 _DATA = Path("docker/mock-data")
 

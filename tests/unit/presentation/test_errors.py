@@ -1,44 +1,28 @@
-"""Exception-handler registration maps domain errors to HTTP status codes."""
-
-import json
-
 import pytest
-from fastapi import FastAPI
 
 from todo_app.contexts.shared.domain.exceptions import (
+    AuthenticationError,
     ConflictError,
+    DomainError,
     DomainValidationError,
     EntityNotFoundError,
     PermissionDeniedError,
 )
-from todo_app.presentation.api.errors import register_exception_handlers
-
-
-def _handler_for(exc_type):
-    app = FastAPI()
-    register_exception_handlers(app)
-    return app.exception_handlers[exc_type]
+from todo_app.presentation.api.errors import to_http_error
 
 
 @pytest.mark.parametrize(
-    ("exc", "expected"),
+    ("exc", "status"),
     [
-        (EntityNotFoundError("Task", "abc"), 404),
+        (EntityNotFoundError("Task", 1), 404),
         (ConflictError("dup"), 409),
         (DomainValidationError("bad"), 422),
         (PermissionDeniedError("nope"), 403),
+        (AuthenticationError("who"), 401),
+        (DomainError("other"), 400),
     ],
 )
-async def test_domain_errors_map_to_status(exc, expected):
-    handler = _handler_for(type(exc))
-    response = await handler(None, exc)
-    assert response.status_code == expected
-    body = json.loads(bytes(response.body))
-    assert body["error"] == type(exc).__name__
-    assert body["detail"] == str(exc)
-
-
-async def test_unmapped_exception_falls_back_to_400():
-    handler = _handler_for(EntityNotFoundError)
-    response = await handler(None, ValueError("boom"))
-    assert response.status_code == 400
+def test_domain_errors_map_to_http_status(exc, status):
+    code, body = to_http_error(exc)
+    assert code == status
+    assert body == {"error": type(exc).__name__, "detail": str(exc)}

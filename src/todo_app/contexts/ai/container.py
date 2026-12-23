@@ -1,19 +1,19 @@
-"""Wires the ai context; receives a read-only task lookup port from the root (ai → tasks)."""
+"""Wires the ai context — the one place that knows which adapter backs each port."""
 
 from dependency_injector import containers, providers
 
-from todo_app.contexts.ai.application.commands.generate_task_suggestion import (
+from todo_app.contexts.ai.application.commands import (
     GenerateTaskSuggestionCommand,
 )
-from todo_app.contexts.ai.application.queries.list_suggestions import ListSuggestionsQuery
-from todo_app.contexts.ai.infrastructure.bedrock.bedrock_client import BedrockLlmClient
-from todo_app.contexts.ai.infrastructure.bedrock.stub_client import StubLlmClient
-from todo_app.contexts.ai.infrastructure.db.repositories.sqlalchemy_suggestion_repository import (
+from todo_app.contexts.ai.application.queries import ListSuggestionsQuery
+from todo_app.contexts.ai.domain.ports import LlmClient
+from todo_app.contexts.ai.infrastructure.llm import BedrockLlmClient, StubLlmClient
+from todo_app.contexts.ai.infrastructure.repositories import (
     SqlAlchemySuggestionRepository,
 )
 
 
-def _build_llm_client(debug: bool, region: str):
+def _build_llm_client(debug: bool, region: str) -> LlmClient:
     if debug:
         return StubLlmClient()
     return BedrockLlmClient(region=region)
@@ -21,9 +21,8 @@ def _build_llm_client(debug: bool, region: str):
 
 class AiContainer(containers.DeclarativeContainer):
     config = providers.Configuration()
-    shared = providers.DependenciesContainer()
 
-    task_read_port = providers.Dependency()
+    task_service = providers.Dependency()  # the tasks contract, passed in by the root
 
     suggestion_repository = providers.Factory(SqlAlchemySuggestionRepository)
 
@@ -35,7 +34,7 @@ class AiContainer(containers.DeclarativeContainer):
         GenerateTaskSuggestionCommand,
         repository=suggestion_repository,
         llm_client=llm_client,
-        task_read_port=task_read_port,
+        tasks=task_service,
         model_id=config.bedrock_model_id,
     )
 

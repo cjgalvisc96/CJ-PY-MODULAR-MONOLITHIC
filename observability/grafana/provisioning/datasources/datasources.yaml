@@ -7,12 +7,6 @@ datasources:
     access: proxy
     url: http://todo-app-prometheus:9090
     isDefault: true
-    jsonData:
-      httpMethod: POST
-      timeInterval: 15s
-      exemplarTraceIdDestinations:
-        - name: trace_id
-          datasourceUid: tempo
 
   - name: Tempo
     uid: tempo
@@ -20,11 +14,27 @@ datasources:
     access: proxy
     url: http://todo-app-tempo:3200
     jsonData:
-      tracesToMetrics:
-        datasourceUid: prometheus
-      tracesToLogs:
-        datasourceUid: prometheus
-      serviceMap:
-        datasourceUid: prometheus
       nodeGraph:
         enabled: true
+      # From a span to the logs written during it.
+      tracesToLogsV2:
+        datasourceUid: loki
+        spanStartTimeShift: -5m
+        spanEndTimeShift: 5m
+        customQuery: true
+        query: '{service_name="todo-app"} | trace_id="${__span.traceId}"'
+
+  - name: Loki
+    uid: loki
+    type: loki
+    access: proxy
+    url: http://todo-app-loki:3100
+    jsonData:
+      # From a log line to its trace.
+      derivedFields:
+        - name: trace
+          matcherType: label
+          matcherRegex: trace_id
+          datasourceUid: tempo
+          url: "${__value.raw}"
+          urlDisplayLabel: Open trace

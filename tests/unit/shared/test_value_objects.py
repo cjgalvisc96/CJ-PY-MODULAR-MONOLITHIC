@@ -2,9 +2,9 @@ from uuid import uuid4
 
 import pytest
 
+from todo_app.contexts.shared.domain.entities import EntityId
 from todo_app.contexts.shared.domain.exceptions import DomainValidationError
-from todo_app.contexts.shared.domain.value_objects.email import Email
-from todo_app.contexts.shared.domain.value_objects.identifier import EntityId
+from todo_app.contexts.shared.domain.value_objects import Email
 
 
 class TestEmail:

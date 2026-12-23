@@ -1,6 +1,6 @@
 import typer
 
-from todo_app.contexts.users.application.dto.user_dto import RegisterUserInput
+from todo_app.contexts.users.application.dto import RegisterUserInput
 from todo_app.presentation.cli.runtime import container, run
 
 app = typer.Typer(help="User administration commands.")

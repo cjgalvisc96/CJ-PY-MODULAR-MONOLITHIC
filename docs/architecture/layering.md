@@ -11,7 +11,7 @@ The arrows point in the direction of the dependency: `application` depends on `d
 
 ```mermaid
 flowchart LR
-    INFRA["infrastructure<br/>SQLAlchemy models, repositories,<br/>mappers, external adapters"]
+    INFRA["infrastructure<br/>SQLAlchemy models, repositories, external adapters"]
     APP["application<br/>commands, queries, DTOs"]
     DOM["domain<br/>entities, value objects,<br/>repository/port interfaces"]
 
@@ -29,12 +29,12 @@ flowchart LR
   classes/dataclasses with no ORM and no Pydantic. Value objects (`UserId`, `Email`, `PromptText`),
   domain services, domain events, and **interfaces only** for repositories and ports live here.
   Zero framework dependencies.
-- **`application/`** — use cases. `commands/` hold write use cases (e.g. `CreateTaskCommand`),
-  `queries/` hold read use cases (e.g. `ListTasksQuery`), and `dto/` holds input/output DTOs. Each
+- **`application/`** — use cases. `commands.py` holds write use cases (e.g. `CreateTaskCommand`),
+  `queries.py` holds read use cases (e.g. `ListTasksQuery`), and `dto.py` holds input/output DTOs. Each
   use case takes its repository/port via constructor injection and depends only on `domain/`
   interfaces — never on a concrete repository or an external SDK.
 - **`infrastructure/`** — the implementations. SQLAlchemy models, repository implementations that
-  satisfy the domain ports, entity ↔ ORM mappers, and external adapters (Keycloak for `users`,
+  satisfy the domain ports (and map entities to and from the models), and external adapters (Keycloak for `users`,
   Bedrock for `ai`).
 
 ## Why the direction matters
@@ -57,8 +57,8 @@ the real rule. Keeping it a sibling makes the asymmetry explicit.
 `presentation/api/` and `presentation/cli/` depend on `application/` only:
 
 - They call commands and queries; they hold **no business logic**.
-- **Serializers depend on domain entities, never on DB models.** A change to a SQLAlchemy model
-  must not force an API contract change without an explicit mapper update. The HTTP boundary
+- **Serializers depend on application DTOs, never on DB models.** A change to a SQLAlchemy model
+  must not force an API contract change without an explicit mapping update. The HTTP boundary
   (serializers) and the application boundary (DTOs) are distinct objects that map cleanly to each
   other.
 - A router or CLI command must not reach into `infrastructure/` or import a DB model directly.
@@ -73,8 +73,9 @@ the tests under `tests/architecture/` verify them programmatically on every run 
   `application` cannot import `infrastructure`.
 - **Independence contract** between contexts — `users`, `tasks`, and `ai` cannot import each
   other's internals.
-- **Presentation contract** — `presentation` may import `application` (and `domain` types for
-  serialization) but not `infrastructure` or DB models.
+- **Presentation contract** — `presentation` may import `application` but not a context's
+  `infrastructure` or DB models, and only `presentation` may import FastAPI.
+- **Contracts contract** — `shared/contracts` imports no layer: it is plain data and interfaces.
 - **The `container.py` exception** — only `container.py` modules are permitted to import across all
   three layers of a context.
 

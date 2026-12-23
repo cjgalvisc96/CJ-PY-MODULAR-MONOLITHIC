@@ -1,16 +1,19 @@
 # Observability
 
-The application is instrumented with **OpenTelemetry** for distributed tracing and metrics, exported
-through an OTel Collector to a **Grafana / Tempo / Prometheus** stack.
+The application is instrumented with **OpenTelemetry** for traces, metrics and logs, exported
+through an OTel Collector to a **Grafana / Tempo / Loki / Prometheus** stack. It is off unless
+`OBSERVABILITY_ENABLE=true`.
 
 ## Instrumentation
 
-OpenTelemetry is wired into `core/telemetry.py`, which instruments:
+`core/telemetry.py` installs the providers and instruments the clients; FastAPI traces and measures
+its own requests once they are installed:
 
 - **FastAPI** — inbound HTTP requests (the trace root).
 - **SQLAlchemy** — database queries, so a slow query shows up inside the request trace.
 - **Redis** — cache operations.
-- **Outbound calls** — Keycloak (JWKS fetch) and Bedrock (`ai` context invocations).
+- **AWS** — Bedrock invocations from the `ai` context.
+- **Logs** — every record at INFO and above, tagged with its trace id.
 
 A request is traceable end-to-end as a single trace:
 
@@ -30,12 +33,13 @@ flowchart LR
 
 ## Collector
 
-The OTel Collector configuration lives at `observability/otel-collector-config.yaml`. It receives
-traces and metrics from the application and exports them to the backends — **Tempo** for traces and
-**Prometheus** for metrics.
+The OTel Collector configuration lives at `observability/otel-collector.yaml`. It receives
+telemetry from the application and exports it to the backends — **Tempo** for traces, **Prometheus**
+for metrics and **Loki** for logs.
 
-For local-only work the standalone stack (`observability/docker-compose.observability.yml`) runs the
-Collector + Tempo/Prometheus/Grafana. In the GitOps lab the backends are **owned by the platform** —
+For local-only work `task observability:up` (`observability/compose.yml`) runs the whole stack;
+`task docker:up` must have run first, since they share a network. Prometheus also scrapes the API's
+own `/metrics`, which does not depend on `OBSERVABILITY_ENABLE`. In the GitOps lab the backends are **owned by the platform** —
 `local-gitops`' `task install` brings up **Grafana** (alongside Argo CD) on each floci-EKS cluster
 **before** this app deploys; the app only emits telemetry to them. Grafana is reached over **HTTP**
 (`http://`), not HTTPS.

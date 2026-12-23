@@ -28,6 +28,7 @@ change. Each ADR records a decision, the context that forced it, and the consequ
 | [0006](0006-least-privilege-iam-irsa.md) | Least-privilege IAM with one IRSA role per workload | Accepted |
 | [0007](0007-keycloak-sso-over-cognito.md) | Keycloak SSO over AWS Cognito as the identity provider | Accepted |
 | [0008](0008-single-tenant.md) | Single-tenant data model, no Row-Level Security | Accepted |
+| [0009](0009-contracts-between-contexts.md) | Contracts between contexts, one file per kind of thing | Accepted |
 
 These records correspond to the cross-cutting decisions captured in the repository's root planning
 docs (`copier-plan.md`).

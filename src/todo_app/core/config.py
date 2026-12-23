@@ -1,6 +1,8 @@
 """Application settings (Pydantic BaseSettings), sourced from .env / environment."""
 
-from functools import cached_property
+from functools import lru_cache
+from typing import Any, Literal
+from urllib.parse import quote
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -8,7 +10,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
-    owner: str = "local"
+    owner: Literal["local", "dev", "prod"] = "local"  # the environment
+    app_name: str = "todo-app"
     debug: bool = False
     log_level: str = "DEBUG"
     db_echo: bool = False
@@ -47,20 +50,19 @@ class Settings(BaseSettings):
     aws_region: str = "us-east-1"
     bedrock_model_id: str = "anthropic.claude-3-5-sonnet-20240620-v1:0"
 
-    otel_enable: bool = False
-    otel_exporter_otlp_endpoint: str = ""
-    otel_service_name: str = "todo-app"
+    # Telemetry is exported over OTLP; it needs a collector, so it is opt-in.
+    observability_enable: bool = False
+    otel_exporter_otlp_endpoint: str = "http://localhost:4317"
 
-    @cached_property
+    @property
     def database_dsn(self) -> str:
-        return (
-            f"postgresql+asyncpg://{self.db_user}:{self.db_password}"
-            f"@{self.db_host}:{self.db_port}/{self.db_name}"
-        )
+        credentials = f"{quote(self.db_user, safe='')}:{quote(self.db_password, safe='')}"
+        server = f"{credentials}@{self.db_host}:{self.db_port}"
+        return f"postgresql+asyncpg://{server}/{self.db_name}"
 
-    @cached_property
+    @property
     def redis_dsn(self) -> str:
-        auth = f":{self.redis_password}@" if self.redis_password else ""
+        auth = f":{quote(self.redis_password, safe='')}@" if self.redis_password else ""
         return f"redis://{auth}{self.redis_host}:{self.redis_port}/{self.redis_db}"
 
     @property
@@ -78,21 +80,15 @@ class Settings(BaseSettings):
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_allow_origins.split(",") if o.strip()]
 
-    def as_provider_dict(self) -> dict:
-        """Flat dict fed into the DI Configuration provider, including derived values."""
-        data = self.model_dump()
-        data["database_dsn"] = self.database_dsn
-        data["redis_dsn"] = self.redis_dsn
-        data["cache_namespace_tuple"] = list(self.cache_namespace_tuple)
-        data["cors_origin_list"] = self.cors_origin_list
-        return data
+    def as_provider_dict(self) -> dict[str, Any]:
+        """Flat dict fed into the DI Configuration provider, derived values included."""
+        return self.model_dump() | {
+            "database_dsn": self.database_dsn,
+            "redis_dsn": self.redis_dsn,
+            "cache_namespace_tuple": list(self.cache_namespace_tuple),
+        }
 
 
-_settings: Settings | None = None
-
-
+@lru_cache
 def get_settings() -> Settings:
-    global _settings
-    if _settings is None:
-        _settings = Settings()
-    return _settings
+    return Settings()

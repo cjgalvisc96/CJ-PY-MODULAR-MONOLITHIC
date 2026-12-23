@@ -83,9 +83,7 @@ def make_container(
     ``create_task_command``) to the object its ``()`` call should return.
     """
     cache = cache if cache is not None else FakeCache()
-    shared = SimpleNamespace(cache=_const(cache))
-    if uow is not None:
-        shared.unit_of_work = _const(uow)
+    shared = SimpleNamespace(cache=_const(cache), unit_of_work=_const(uow or FakeUow()))
     return SimpleNamespace(
         tasks=SimpleNamespace(**{name: _const(obj) for name, obj in (tasks or {}).items()}),
         users=SimpleNamespace(**{name: _const(obj) for name, obj in (users or {}).items()}),

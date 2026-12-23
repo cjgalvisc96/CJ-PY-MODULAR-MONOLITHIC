@@ -1,0 +1,121 @@
+# Local observability stack — start it with `task observability:up`.
+#
+#   app (OpenTelemetry SDK) --OTLP/gRPC :4317--> otel-collector
+#       traces  --> tempo        (the collector also derives per-operation metrics from them)
+#       metrics --> prometheus   (scrapes the collector on :8889 and the API's /metrics)
+#       logs    --> loki
+#   grafana (http://localhost:3000) shows all three and links them by trace id.
+#
+# It joins the network of the main stack, so the app container reaches the
+# collector by name. The app exports when OBSERVABILITY_ENABLE=true.
+name: todo-app-observability
+
+services:
+  otel-collector:
+    image: docker.io/otel/opentelemetry-collector-contrib:0.96.0
+    container_name: todo-app-otel-collector
+    command: ["--config=/etc/otel-collector.yaml"]
+    volumes:
+      - ./otel-collector.yaml:/etc/otel-collector.yaml:ro
+    ports:
+      - "${HOST_OTLP_PORT:-4317}:4317" # OTLP gRPC — also reachable from an app running on the host
+    networks: [todo-app-net]
+    depends_on:
+      tempo:
+        condition: service_healthy
+      loki:
+        condition: service_healthy
+
+  tempo:
+    image: docker.io/grafana/tempo:2.4.1
+    container_name: todo-app-tempo
+    command: ["-config.file=/etc/tempo.yaml"]
+    volumes:
+      - ./tempo.yaml:/etc/tempo.yaml:ro
+      - tempo-data:/var/tempo
+    networks: [todo-app-net]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://localhost:3200/ready || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  loki:
+    image: docker.io/grafana/loki:3.0.0
+    container_name: todo-app-loki
+    command: ["-config.file=/etc/loki/local-config.yaml"]
+    volumes:
+      - loki-data:/loki
+    networks: [todo-app-net]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://localhost:3100/ready || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  prometheus:
+    image: docker.io/prom/prometheus:v2.51.0
+    container_name: todo-app-prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "${HOST_PROMETHEUS_PORT:-9090}:9090"
+    networks: [todo-app-net]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://localhost:9090/-/healthy || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  grafana:
+    image: docker.io/grafana/grafana:10.4.2
+    container_name: todo-app-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer # browse without logging in; log in to edit
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "${HOST_GRAFANA_PORT:-3000}:3000"
+    networks: [todo-app-net]
+    depends_on:
+      prometheus:
+        condition: service_healthy
+      tempo:
+        condition: service_healthy
+      loki:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O- http://localhost:3000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+networks:
+  todo-app-net:
+    name: todo-app-net
+    external: true
+
+# Telemetry survives a restart; `task observability:down` removes it.
+volumes:
+  tempo-data:
+    name: todo-app-tempo-data
+  loki-data:
+    name: todo-app-loki-data
+  prometheus-data:
+    name: todo-app-prometheus-data
+  grafana-data:
+    name: todo-app-grafana-data

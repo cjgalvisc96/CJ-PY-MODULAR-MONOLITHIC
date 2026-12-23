@@ -4,14 +4,13 @@ import pytest
 
 from tests.support.fakes import FakeEventPublisher, FakeUserRepository
 from todo_app.contexts.shared.domain.exceptions import ConflictError, EntityNotFoundError
-from todo_app.contexts.users.application.commands.change_user_role import (
+from todo_app.contexts.users.application.commands import (
     ChangeUserRoleCommand,
+    RegisterUserCommand,
 )
-from todo_app.contexts.users.application.commands.register_user import RegisterUserCommand
-from todo_app.contexts.users.application.dto.user_dto import RegisterUserInput
-from todo_app.contexts.users.application.queries.get_user import GetUserByIdQuery
-from todo_app.contexts.users.application.queries.list_users import ListUsersQuery
-from todo_app.contexts.users.domain.services.email_uniqueness import EmailUniquenessChecker
+from todo_app.contexts.users.application.dto import RegisterUserInput
+from todo_app.contexts.users.application.queries import GetUserByIdQuery, ListUsersQuery
+from todo_app.contexts.users.domain.services import EmailUniquenessChecker
 
 pytestmark = pytest.mark.asyncio
 

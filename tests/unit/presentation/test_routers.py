@@ -9,11 +9,11 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 from tests.support.api_fakes import FakeCache, FakeCommand, FakeUow, make_container
-from todo_app.contexts.ai.application.dto.suggestion_dto import SuggestionOutput
-from todo_app.contexts.shared.application.page import Page
+from todo_app.contexts.ai.application.dto import SuggestionOutput
+from todo_app.contexts.shared.application.pagination import Page
 from todo_app.contexts.shared.application.request_context import RequestContext
-from todo_app.contexts.tasks.application.dto.task_dto import TaskOutput
-from todo_app.contexts.users.application.dto.user_dto import UserOutput
+from todo_app.contexts.tasks.application.dto import TaskOutput
+from todo_app.contexts.users.application.dto import UserOutput
 from todo_app.presentation.api.v1.ai import routers as ai_routers
 from todo_app.presentation.api.v1.ai.serializers import GenerateSuggestionRequest
 from todo_app.presentation.api.v1.auth import routers as auth_routers
@@ -69,10 +69,10 @@ async def test_create_task_executes_command_and_serializes():
     ctx = _ctx()
     uow = FakeUow()
     cmd = FakeCommand(result=_task_output(title="Ship"))
-    container = make_container(tasks={"create_task_command": cmd})
+    container = make_container(tasks={"create_task_command": cmd}, uow=uow)
     payload = CreateTaskRequest(owner_id=uuid4(), title="Ship")
 
-    resp = await task_routers.create_task(payload, ctx=ctx, container=container, uow=uow)
+    resp = await task_routers.create_task(payload, ctx=ctx, container=container)
 
     assert resp.title == "Ship"
     assert cmd.calls[0][0][0] == payload.to_input()
@@ -92,7 +92,6 @@ async def test_list_tasks_maps_page():
         offset=0,
         ctx=ctx,
         container=container,
-        uow=FakeUow(),
     )
     assert resp.total == 1
     assert resp.items[0].id == out.id
@@ -106,7 +105,7 @@ async def test_get_task_caches_on_miss():
     cache = FakeCache()
     container = make_container(tasks={"get_task_query": FakeCommand(result=out)}, cache=cache)
 
-    resp = await task_routers.get_task(task_id, ctx=ctx, container=container, uow=FakeUow())
+    resp = await task_routers.get_task(task_id, ctx=ctx, container=container)
     assert resp.id == out.id
     assert ("tasks", str(task_id)) in cache.store
 
@@ -120,7 +119,7 @@ async def test_update_task_invalidates_cache():
         cache=cache,
     )
     resp = await task_routers.update_task(
-        task_id, UpdateTaskRequest(title="New"), ctx=ctx, container=container, uow=FakeUow()
+        task_id, UpdateTaskRequest(title="New"), ctx=ctx, container=container
     )
     assert resp.title == "New"
     assert ("tasks", str(task_id)) in cache.invalidated
@@ -134,7 +133,7 @@ async def test_complete_task_invalidates_cache():
         tasks={"complete_task_command": FakeCommand(result=_task_output(status="completed"))},
         cache=cache,
     )
-    resp = await task_routers.complete_task(task_id, ctx=ctx, container=container, uow=FakeUow())
+    resp = await task_routers.complete_task(task_id, ctx=ctx, container=container)
     assert resp.status == "completed"
     assert ("tasks", str(task_id)) in cache.invalidated
 
@@ -144,7 +143,7 @@ async def test_register_user_executes_command():
     ctx = _ctx()
     container = make_container(users={"register_user_command": FakeCommand(result=_user_output())})
     payload = RegisterUserRequest(email="u@acme.example.com", full_name="U", role="admin")
-    resp = await user_routers.register_user(payload, ctx=ctx, container=container, uow=FakeUow())
+    resp = await user_routers.register_user(payload, ctx=ctx, container=container)
     assert resp.email == "u@acme.example.com"
 
 
@@ -156,9 +155,7 @@ async def test_list_users_maps_page():
             "list_users_query": FakeCommand(result=Page(items=[out], total=3, limit=50, offset=0))
         }
     )
-    resp = await user_routers.list_users(
-        limit=50, offset=0, ctx=ctx, container=container, uow=FakeUow()
-    )
+    resp = await user_routers.list_users(limit=50, offset=0, ctx=ctx, container=container)
     assert resp.total == 3
     assert resp.items[0].email == out.email
 
@@ -169,7 +166,7 @@ async def test_get_user_caches_on_miss():
     out = _user_output()
     cache = FakeCache()
     container = make_container(users={"get_user_query": FakeCommand(result=out)}, cache=cache)
-    resp = await user_routers.get_user(user_id, ctx=ctx, container=container, uow=FakeUow())
+    resp = await user_routers.get_user(user_id, ctx=ctx, container=container)
     assert resp.id == out.id
     assert ("users", str(user_id)) in cache.store
 
@@ -183,7 +180,7 @@ async def test_change_role_invalidates_cache():
         cache=cache,
     )
     resp = await user_routers.change_role(
-        user_id, ChangeRoleRequest(role="admin"), ctx=ctx, container=container, uow=FakeUow()
+        user_id, ChangeRoleRequest(role="admin"), ctx=ctx, container=container
     )
     assert resp.role == "admin"
     assert ("users", str(user_id)) in cache.invalidated
@@ -198,7 +195,7 @@ async def test_generate_suggestion_inline():
     payload = GenerateSuggestionRequest(owner_id=uuid4())
     bg = SimpleNamespace(add_task=lambda *a, **k: None)
     resp = await ai_routers.generate_suggestion(
-        payload, background_tasks=bg, ctx=ctx, container=container, uow=FakeUow()
+        payload, background_tasks=bg, ctx=ctx, container=container
     )
     assert resp is not None
     assert resp.status == "completed"
@@ -211,7 +208,7 @@ async def test_generate_suggestion_background_dispatches_and_returns_none():
     container = make_container(ai={})
     payload = GenerateSuggestionRequest(owner_id=uuid4(), background=True)
     resp = await ai_routers.generate_suggestion(
-        payload, background_tasks=bg, ctx=ctx, container=container, uow=FakeUow()
+        payload, background_tasks=bg, ctx=ctx, container=container
     )
     assert resp is None
     assert len(scheduled) == 1
@@ -227,9 +224,7 @@ async def test_list_suggestions_maps_page():
             )
         }
     )
-    resp = await ai_routers.list_suggestions(
-        limit=50, offset=0, ctx=ctx, container=container, uow=FakeUow()
-    )
+    resp = await ai_routers.list_suggestions(limit=50, offset=0, ctx=ctx, container=container)
     assert resp.total == 1
     assert resp.items[0].id == out.id
 

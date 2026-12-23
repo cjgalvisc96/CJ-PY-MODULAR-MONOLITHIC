@@ -1,8 +1,6 @@
 import pytest
 
-from todo_app.contexts.ai.domain.entities.ai_suggestion import AiSuggestion
-from todo_app.contexts.ai.domain.value_objects.model_identifier import ModelIdentifier
-from todo_app.contexts.ai.domain.value_objects.prompt_text import PromptText
+from todo_app.contexts.ai.domain.entities import AiSuggestion, ModelIdentifier, PromptText
 
 pytestmark = pytest.mark.asyncio
 

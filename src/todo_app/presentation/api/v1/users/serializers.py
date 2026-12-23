@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field
 
-from todo_app.contexts.users.application.dto.user_dto import RegisterUserInput, UserOutput
+from todo_app.contexts.users.application.dto import RegisterUserInput, UserOutput
 
 
 class RegisterUserRequest(BaseModel):

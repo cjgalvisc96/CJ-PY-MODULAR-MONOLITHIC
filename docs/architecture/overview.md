@@ -5,14 +5,12 @@ deployable unit, but internally it is partitioned into bounded contexts that are
 testable, independently reasoned about, and — in principle — independently extractable into
 services if that ever becomes necessary.
 
-This page is a high-level summary. The authoritative narrative lives in the repository root planning
-docs — `copier-plan.md`. Read those for the full detail; this page orients
-you.
+This page is a high-level summary. The rules it follows are in `.harness/rules/`.
 
 ## Design principles
 
-The structure exists to serve **SOLID, DRY, KISS, and YAGNI**. Patterns (builder, ports &
-adapters, CQRS, dependency injection) are used only where they remove real coupling or
+The structure exists to serve **SOLID, DRY, KISS, and YAGNI**. Patterns (ports & adapters,
+repository, unit of work, CQRS, dependency injection) are used only where they remove real coupling or
 duplication. Abstraction added for a hypothetical future need is treated as a defect, not
 sophistication.
 
@@ -22,24 +20,24 @@ The application lives under `src/todo_app/`. There are three structural tiers:
 
 - **Bounded contexts** (`contexts/{shared,users,tasks,ai}/`) — each a full vertical slice of
   `domain/`, `application/`, `infrastructure/`, plus a `container.py` composition root.
-- **Presentation** (`presentation/{api,cli}/`) — a FastAPI app built with a builder pattern and a
+- **Presentation** (`presentation/{api,cli}/`) — a FastAPI app built by a factory (`create_app`) and a
   Typer CLI. Both consume the same `application/` use cases; neither holds business logic. The API
   paginates list endpoints (`Page`/`PageResponse`), caches GET-by-id reads in Redis (invalidated on
   writes), and applies a Redis-backed rate-limit middleware. One-shot ops jobs (e.g. data seeding)
   live in `scripts/` and run as init containers, not CLI commands.
-- **Core** (`core/`) — `config.py` (Pydantic settings), `di/container.py` (the root
+- **Core** (`core/`) — `config.py` (Pydantic settings), `container.py` (the root
   `ApplicationContainer`), `logging.py`, and `telemetry.py` (OpenTelemetry).
 
 ```mermaid
 flowchart TB
     subgraph Presentation
-        API["presentation/api<br/>FastAPI builder"]
+        API["presentation/api<br/>FastAPI app factory"]
         CLI["presentation/cli<br/>Typer"]
     end
 
     subgraph Core
         CFG["core/config.py<br/>Pydantic settings"]
-        DI["core/di/container.py<br/>ApplicationContainer"]
+        DI["core/container.py<br/>ApplicationContainer"]
         OTEL["core/telemetry.py<br/>OpenTelemetry"]
     end
 
@@ -70,8 +68,8 @@ flowchart TB
     CLI --> DI
     DI --> Users & Tasks & AI & Shared
     CFG --> DI
-    TA -. user lookup port .-> UA
-    AA -. task read port .-> TA
+    TA -. users contract .-> UA
+    AA -. tasks contract .-> TA
     UI --> PG
     TI --> PG
     UI --> KC

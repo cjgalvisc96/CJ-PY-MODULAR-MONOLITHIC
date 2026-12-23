@@ -12,7 +12,7 @@ their own `ai` context behind an `LlmClient` port, implemented by an **Amazon Be
 ## What to read next
 
 - [Architecture Overview](architecture/overview.md) — the big picture and a context/layer diagram.
-- [Bounded Contexts](architecture/bounded-contexts.md) — isolation rules and cross-context ports.
+- [Bounded Contexts](architecture/bounded-contexts.md) — isolation rules and cross-context contracts.
 - [Layering](architecture/layering.md) — the dependency direction and how it is enforced.
 - [Authentication](architecture/authentication.md) — Keycloak SSO, roles and Swagger login.
 - [AI Context](architecture/ai-context.md) — the `LlmClient` port and Bedrock adapter.
@@ -31,7 +31,7 @@ task env:create
 ```
 
 This provisions the `uv`-managed virtual environment and installs the dependency groups
-(`prod`, `dev`, `lint`, `test`) declared in `pyproject.toml`.
+(`dev`, `test`) declared in `pyproject.toml`.
 
 ### 2. Bring up the stack
 
@@ -65,7 +65,8 @@ These hold everywhere in the codebase and are enforced by tooling, not conventio
 - **Dependency direction**: `domain → application → infrastructure`, never reversed. Only a
   context's `container.py` may import across all three layers.
 - **Context isolation**: `users`, `tasks`, `ai`, `shared` never import each other's internals;
-  cross-context access goes through explicit ports wired at the root `ApplicationContainer`.
+  cross-context access goes through the contracts in `contexts/shared/contracts/`, wired at the root
+  `ApplicationContainer`.
 - **Presentation purity**: `api/` and `cli/` contain no business logic — they call
   `application/` use cases only.
 - **Authentication**: every endpoint requires a Keycloak token; admin operations require the

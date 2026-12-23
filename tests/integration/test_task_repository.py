@@ -1,7 +1,6 @@
 import pytest
 
-from todo_app.contexts.tasks.domain.entities.task import OwnerId, Task
-from todo_app.contexts.tasks.domain.value_objects.task_id import TaskId
+from todo_app.contexts.tasks.domain.entities import OwnerId, Task, TaskId
 
 pytestmark = pytest.mark.asyncio
 
@@ -44,3 +43,14 @@ async def test_list_filtering(container):
     async with uow.begin():
         assert len(await repo.list()) == 2
         assert await repo.get(TaskId.generate()) is None
+
+
+async def test_deleting_twice_is_a_noop_and_updating_a_missing_task_fails(container):
+    repo = container.tasks.task_repository()
+    task = await _add_task(container)
+    async with container.shared.unit_of_work().begin():
+        await repo.delete(task.id)
+        await repo.delete(task.id)
+        assert await repo.count() == 0
+        with pytest.raises(ValueError):
+            await repo.update(task)

@@ -1,16 +1,16 @@
-"""UsersContainer — wires the users context's use cases, repository, and Keycloak auth."""
+"""Wires the users context — the one place that knows which adapter backs each port."""
 
 from dependency_injector import containers, providers
 
-from todo_app.contexts.users.application.commands.change_user_role import (
+from todo_app.contexts.users.application.commands import (
     ChangeUserRoleCommand,
+    RegisterUserCommand,
 )
-from todo_app.contexts.users.application.commands.register_user import RegisterUserCommand
-from todo_app.contexts.users.application.queries.get_user import GetUserByIdQuery
-from todo_app.contexts.users.application.queries.list_users import ListUsersQuery
-from todo_app.contexts.users.domain.services.email_uniqueness import EmailUniquenessChecker
-from todo_app.contexts.users.infrastructure.auth.keycloak import KeycloakAuthenticator
-from todo_app.contexts.users.infrastructure.db.repositories.sqlalchemy_user_repository import (
+from todo_app.contexts.users.application.queries import GetUserByIdQuery, ListUsersQuery
+from todo_app.contexts.users.application.service import UserContractService
+from todo_app.contexts.users.domain.services import EmailUniquenessChecker
+from todo_app.contexts.users.infrastructure.keycloak import KeycloakAuthenticator
+from todo_app.contexts.users.infrastructure.repositories import (
     SqlAlchemyUserRepository,
 )
 
@@ -41,3 +41,6 @@ class UsersContainer(containers.DeclarativeContainer):
         client_id=config.keycloak_client_id,
         issuer=config.keycloak_issuer,
     )
+
+    # What other contexts receive: the contract, never this context's internals.
+    user_service = providers.Factory(UserContractService, repository=user_repository)

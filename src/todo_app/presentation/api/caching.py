@@ -5,7 +5,7 @@ from pydantic import BaseModel
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
 
-    from todo_app.contexts.shared.infrastructure.cache.redis_cache import RedisCache
+    from todo_app.contexts.shared.infrastructure.cache import RedisCache
 
 
 async def cached[M: BaseModel](

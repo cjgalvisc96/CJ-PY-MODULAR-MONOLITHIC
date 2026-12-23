@@ -8,7 +8,7 @@ from fastapi import Depends, Header, HTTPException, Request, status
 from todo_app.contexts.shared.application.request_context import RequestContext
 from todo_app.contexts.shared.domain.exceptions import AuthenticationError
 from todo_app.core.config import Settings
-from todo_app.core.di.container import ApplicationContainer
+from todo_app.core.container import ApplicationContainer
 
 
 def get_container(request: Request) -> ApplicationContainer:

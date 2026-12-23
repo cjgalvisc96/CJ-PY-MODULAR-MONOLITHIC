@@ -1,33 +1,24 @@
-"""Maps domain exceptions to HTTP responses at the transport boundary."""
-
-from fastapi import FastAPI, Request, status
-from fastapi.responses import JSONResponse
+"""Maps domain exceptions to HTTP status codes — framework-agnostic."""
 
 from todo_app.contexts.shared.domain.exceptions import (
+    AuthenticationError,
     ConflictError,
+    DomainError,
     DomainValidationError,
     EntityNotFoundError,
     PermissionDeniedError,
 )
 
-_STATUS_MAP = {
-    EntityNotFoundError: status.HTTP_404_NOT_FOUND,
-    ConflictError: status.HTTP_409_CONFLICT,
+_STATUS_MAP: dict[type[DomainError], int] = {
+    AuthenticationError: 401,
+    PermissionDeniedError: 403,
+    EntityNotFoundError: 404,
+    ConflictError: 409,
     DomainValidationError: 422,
-    PermissionDeniedError: status.HTTP_403_FORBIDDEN,
 }
 
 
-def register_exception_handlers(app: FastAPI) -> None:
-    async def _handle(request: Request, exc: Exception) -> JSONResponse:
-        code = next(
-            (c for t, c in _STATUS_MAP.items() if isinstance(exc, t)),
-            status.HTTP_400_BAD_REQUEST,
-        )
-        return JSONResponse(
-            status_code=code,
-            content={"error": type(exc).__name__, "detail": str(exc)},
-        )
-
-    for exc_type in _STATUS_MAP:
-        app.add_exception_handler(exc_type, _handle)
+def to_http_error(exc: DomainError) -> tuple[int, dict[str, str]]:
+    """Return the ``(status, body)`` an API must answer with for a domain error."""
+    status = next((code for kind, code in _STATUS_MAP.items() if isinstance(exc, kind)), 400)
+    return status, {"error": type(exc).__name__, "detail": str(exc)}

@@ -26,6 +26,7 @@ vars:
   AWS_ENDPOINT_URL: '{{.AWS_ENDPOINT_URL | default ""}}'
   ATLAS_IMAGE: '{{.ATLAS_IMAGE | default "arigaio/atlas:latest"}}'
   ATLAS_NET: '{{.PROJECT}}-net'
+  OBS_COMPOSE: '{{.COMPOSE}} -f observability/compose.yml'
   DB_URL: '{{.DB_URL | default "postgres://todo:todopassword@floci-rds-todo-aurora:5432/todo?sslmode=disable"}}'
 
 env:
@@ -63,7 +64,7 @@ tasks:
     deps: [deps:check]
     cmds:
       - uv venv
-      - uv sync --group dev --group test --group lint
+      - uv sync
       - '[ -f .env ] || cp .env.example .env'
 
   check:linter:
@@ -83,9 +84,10 @@ tasks:
       - "{{.PY}} vulture"
 
   check:architecture:
-    desc: Enforce DDD layer + bounded-context boundaries via import-linter
+    desc: Enforce the layer boundaries (import-linter) and that contexts only talk through contracts
     cmds:
       - "{{.PY}} lint-imports"
+      - "{{.PY}} pytest tests/architecture -q -n0 -p no:randomly"
 
   check:quality:
     desc: Full quality gate — lint, types, dead code, coverage threshold
@@ -113,7 +115,7 @@ tasks:
       - "{{.PY}} pytest tests/unit"
 
   test:integration:
-    desc: Run the integration suite (repositories against SQLite)
+    desc: Run the integration suite — repositories and the HTTP API (on SQLite)
     cmds:
       - "{{.PY}} pytest tests/integration"
 
@@ -133,7 +135,7 @@ tasks:
       - rm -rf .venv .pytest_cache .ruff_cache .import_linter_cache .coverage coverage.xml htmlcov 2>/dev/null || true
       - find . -type d -name __pycache__ -not -path './.git/*' -prune -exec rm -rf {} + 2>/dev/null || true
       - find . -type d \( -name .terraform -o -name .terragrunt-cache \) -prune -exec rm -rf {} + 2>/dev/null || true
-      - "{{.COMPOSE}} -f observability/docker-compose.observability.yml down -v --remove-orphans 2>/dev/null || true"
+      - "{{.OBS_COMPOSE}} down -v --remove-orphans 2>/dev/null || true"
 
   terraform:fmt:
     desc: Check Terraform/Terragrunt formatting
@@ -643,6 +645,28 @@ tasks:
         docker run --rm --network {{.ATLAS_NET}} -v "$PWD/migrations:/work" -w /work {{.ATLAS_IMAGE}} \
           migrate status --url "{{.DB_URL}}" --dir file://versions
 
+  atlas:diff:
+    desc: 'Generate a migration from the SQLAlchemy models (NAME=add_something)'
+    requires:
+      vars: [NAME]
+    preconditions:
+      - sh: command -v docker
+        msg: "Docker not found. Install: https://docs.docker.com/engine/install/"
+    cmds:
+      # 1. The desired schema: the DDL of every model (atlas-provider-sqlalchemy).
+      - "{{.PY}} python migrations/schema.py > migrations/schema.sql"
+      # 2. Atlas diffs it against the migrations, using a throwaway database to compute the change.
+      - |
+        dev=todo-app-atlas-dev
+        docker run -d --rm --name $dev -e POSTGRES_PASSWORD=dev postgres:16-alpine > /dev/null
+        trap 'docker rm -f $dev > /dev/null' EXIT
+        until docker exec $dev pg_isready -q -h localhost -U postgres; do sleep 1; done
+        docker run --rm --network container:$dev --user "$(id -u):$(id -g)" \
+          -v "$PWD/migrations:/work" -w /work {{.ATLAS_IMAGE}} \
+          migrate diff {{.NAME}} --dir file://versions --to file://schema.sql \
+          --dev-url "postgres://postgres:dev@localhost:5432/postgres?sslmode=disable"
+      - echo "Review the new file under migrations/versions/ before committing."
+
   atlas:new:
     desc: 'Create a new empty versioned migration to hand-edit (NAME=add_something)'
     preconditions:
@@ -662,6 +686,17 @@ tasks:
         msg: "Docker not found. Install: https://docs.docker.com/engine/install/"
     cmds:
       - docker run --rm -v "$PWD/migrations:/work" -w /work {{.ATLAS_IMAGE}} migrate hash --dir file://versions
+
+  observability:up:
+    desc: 'Start the OpenTelemetry Collector, Tempo, Loki, Prometheus and Grafana (http://localhost:3000)'
+    cmds:
+      - "{{.OBS_COMPOSE}} up -d"
+      - echo "Grafana → http://localhost:${HOST_GRAFANA_PORT:-3000}  (the API exports with OBSERVABILITY_ENABLE=true)"
+
+  observability:down:
+    desc: Stop and remove the observability stack
+    cmds:
+      - "{{.OBS_COMPOSE}} down -v"
 
   docs:serve:
     desc: 'Serve the mkdocs documentation site at http://127.0.0.1:8001 (API uses :8000)'
