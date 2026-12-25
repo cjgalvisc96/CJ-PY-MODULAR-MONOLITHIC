@@ -30,7 +30,8 @@ def main() -> None:
 
     uvicorn.run(
         _APP_PATH,
-        host="0.0.0.0",
+        # Every interface of the container: what is reachable is decided when publishing its port.
+        host="0.0.0.0",  # nosec B104
         port=port,
         reload=reload,
         reload_dirs=["src"] if reload else None,

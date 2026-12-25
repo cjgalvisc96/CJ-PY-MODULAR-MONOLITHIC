@@ -62,9 +62,11 @@ binds each port to its adapter.
 
 ## Authentication is Keycloak, authorization is roles
 
-- Every API endpoint resolves the caller through the `get_request_context` dependency, which
-  verifies a Keycloak access token (`users/infrastructure/keycloak.py`).
-- Authorization is by realm role via `require_role(...)`. The data model is single-tenant
+- Every API endpoint resolves the caller through the `get_request_context` dependency. It knows only
+  the `AuthService` contract (`contexts/shared/contracts/users.py`); the `users` context implements it
+  by verifying a Keycloak access token (`users/infrastructure/keycloak.py`).
+- Authorization is by realm role via `require_role(...)`. Both raise domain errors, never
+  `HTTPException`. The data model is single-tenant
   (ADR-0008): there is no `tenant_id` and no Row-Level Security.
 
 ## AI behind a port

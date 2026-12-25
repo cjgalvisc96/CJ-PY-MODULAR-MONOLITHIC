@@ -11,6 +11,10 @@ change.
 | **ruff** | Linting and import sorting (`ruff.lint.isort`); line length 100 | `pyproject.toml` |
 | **pyright** | Static type checking | `pyproject.toml` |
 | **vulture** | Dead-code detection | `pyproject.toml` |
+| **bandit** | Insecure Python code (injection, weak crypto, unsafe calls) | `task check:sast` |
+| **trivy** | Known vulnerabilities, secrets and misconfiguration; also on the production image | `task check:security`, `task check:image` |
+| **atlas** | Every model change has its migration | `task atlas:check` |
+| **Renovate** | Keeps the pinned versions up to date | `renovate.json` |
 | **import-linter** | Architectural boundary enforcement (layers + context isolation) | `pyproject.toml` |
 | **pytest** | Test execution + coverage gate (≥ 97%) | see [Testing](testing.md) |
 
@@ -23,7 +27,7 @@ Dependencies are managed with **uv** and grouped into `dev`, `test` and `docs` i
 task check:quality
 ```
 
-Runs ruff, pyright, and vulture, and enforces the coverage gate. Code style expectations:
+Runs ruff, pyright, vulture and bandit, and enforces the coverage gate. Code style expectations:
 
 - **Line length 100**, ruff-formatted, imports sorted by `ruff.lint.isort`.
 - **Type hints** on public functions; pyright must pass with no new errors.
@@ -58,6 +62,7 @@ the codebase grows — which is exactly the failure mode a modular monolith is m
 
 ## CI
 
-CI runs the same gates a developer runs locally. A change must pass
+CI runs the same gates a developer runs locally, each as its own job on GitHub, plus the ones that
+need Docker (`check:security`, `check:image`, `atlas:check`) and the documentation build. A change must pass
 `task check:all` to merge. The agent harness documents this as the `quality-gate` command
 (`.harness/commands/quality-gate.md`).

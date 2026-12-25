@@ -49,9 +49,16 @@ def test_get_settings_is_cached_and_feeds_the_container():
 
 
 def test_owner_names_the_environment():
-    assert Settings(owner="prod").owner == "prod"
+    assert Settings(owner="prod", db_password="s3cret").owner == "prod"
     with pytest.raises(ValidationError):
         Settings(owner="staging")  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("owner", ["dev", "prod"])
+def test_only_the_local_environment_accepts_the_development_password(owner):
+    with pytest.raises(ValidationError, match="DB_PASSWORD"):
+        Settings(owner=owner, db_password="changeme")
+    assert Settings(owner="local", db_password="changeme").owner == "local"
 
 
 def test_contexts_receive_each_other_through_contracts():

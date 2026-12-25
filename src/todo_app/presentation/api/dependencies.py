@@ -3,10 +3,10 @@
 from collections.abc import Callable
 from uuid import uuid4
 
-from fastapi import Depends, Header, HTTPException, Request, status
+from fastapi import Depends, Header, Request
 
 from todo_app.contexts.shared.application.request_context import RequestContext
-from todo_app.contexts.shared.domain.exceptions import AuthenticationError
+from todo_app.contexts.shared.domain.exceptions import AuthenticationError, PermissionDeniedError
 from todo_app.core.config import Settings
 from todo_app.core.container import ApplicationContainer
 
@@ -39,19 +39,14 @@ async def get_request_context(
     """
     token = _bearer_token(request.headers.get("authorization"))
     if token:
-        try:
-            claims = await container.users.authenticator().verify(token)
-        except AuthenticationError as exc:
-            raise HTTPException(
-                status.HTTP_401_UNAUTHORIZED, detail=f"Invalid token: {exc}"
-            ) from exc
-        return RequestContext(user_id=claims.subject, roles=claims.roles)
+        principal = await container.users.auth_service().authenticate(token)
+        return RequestContext(user_id=principal.user_id, roles=principal.roles)
 
     if settings.debug and x_dev_roles:
         roles = frozenset(r.strip() for r in x_dev_roles.split(",") if r.strip())
         return RequestContext(user_id=uuid4(), roles=roles)
 
-    raise HTTPException(status.HTTP_401_UNAUTHORIZED, detail="Missing or invalid credentials")
+    raise AuthenticationError("Missing or invalid credentials")
 
 
 def require_role(role: str) -> Callable[..., RequestContext]:
@@ -59,7 +54,7 @@ def require_role(role: str) -> Callable[..., RequestContext]:
 
     def _checker(ctx: RequestContext = Depends(get_request_context)) -> RequestContext:
         if not ctx.has_role(role):
-            raise HTTPException(status.HTTP_403_FORBIDDEN, detail=f"Requires role: {role}")
+            raise PermissionDeniedError(f"Requires role: {role}")
         return ctx
 
     return _checker

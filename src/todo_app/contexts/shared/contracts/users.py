@@ -21,9 +21,25 @@ class UserSummary:
     is_active: bool
 
 
+@dataclass(frozen=True, slots=True)
+class Principal:
+    """Message: who is making a request, as their access token says."""
+
+    user_id: UUID
+    roles: frozenset[str]
+
+
 class UserService(Protocol):
     """Service: what other contexts may ask the users context."""
 
     async def get_user(self, user_id: UUID) -> UserSummary | None:
         """Return the user with that id, or ``None`` when there is none."""
+        ...
+
+
+class AuthService(Protocol):
+    """Service: who is calling."""
+
+    async def authenticate(self, token: str) -> Principal:
+        """Who the access token belongs to; raise ``AuthenticationError`` when it is not valid."""
         ...

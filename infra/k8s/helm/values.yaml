@@ -202,9 +202,8 @@ dbInit:
   enabled: true
   image:
     repository: arigaio/atlas
-    # Match local dev (Taskfile / docker-compose use arigaio/atlas:latest). The
-    # previously pinned "0.21.1" tag was never published on Docker Hub → ErrImagePull.
-    tag: "latest"
+    # The same version as local dev (Taskfile, docker-compose).
+    tag: "1.4.8-community"
     pullPolicy: IfNotPresent
   atlasEnv: dev
   backoffLimit: 3

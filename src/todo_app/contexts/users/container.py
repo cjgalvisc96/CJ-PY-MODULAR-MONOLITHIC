@@ -34,7 +34,8 @@ class UsersContainer(containers.DeclarativeContainer):
     get_user_query = providers.Factory(GetUserByIdQuery, repository=user_repository)
     list_users_query = providers.Factory(ListUsersQuery, repository=user_repository)
 
-    authenticator = providers.Singleton(
+    # What the API receives to know who is calling: the contract (``AuthService``).
+    auth_service = providers.Singleton(
         KeycloakAuthenticator,
         server_url=config.keycloak_url,
         realm=config.keycloak_realm,

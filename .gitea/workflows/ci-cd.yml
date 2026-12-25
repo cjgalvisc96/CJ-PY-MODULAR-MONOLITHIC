@@ -38,7 +38,7 @@ jobs:
           sh -c "$(curl -fsSL https://taskfile.dev/install.sh)" -- -d -b /usr/local/bin "$TASK_VERSION"
 
       - name: Sync dependencies
-        run: uv sync
+        run: uv sync --locked
 
       - name: Lint (ruff)
         run: task check:linter
@@ -48,6 +48,9 @@ jobs:
 
       - name: Dead code (vulture)
         run: task check:deadcode
+
+      - name: Insecure code (bandit)
+        run: task check:sast
 
       - name: Architecture (import-linter)
         run: task check:architecture

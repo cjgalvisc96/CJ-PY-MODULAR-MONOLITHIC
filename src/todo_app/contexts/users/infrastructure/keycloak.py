@@ -1,27 +1,20 @@
 """Keycloak (OIDC) access-token verification — the single source of truth for authentication."""
 
 import time
-from dataclasses import dataclass, field
 from uuid import UUID
 
 import httpx
 from jose import jwt
 from jose.exceptions import JWTError
 
+from todo_app.contexts.shared.contracts.users import AuthService, Principal
 from todo_app.contexts.shared.domain.exceptions import AuthenticationError
 
 
 class InvalidTokenError(AuthenticationError): ...
 
 
-@dataclass(frozen=True, slots=True)
-class KeycloakClaims:
-    subject: UUID
-    email: str | None
-    roles: frozenset[str] = field(default_factory=frozenset)
-
-
-class KeycloakAuthenticator:
+class KeycloakAuthenticator(AuthService):
     """Verifies realm-issued JWTs against the realm's JWKS.
 
     ``server_url`` is how this process reaches Keycloak (JWKS fetch). ``issuer`` is the ``iss``
@@ -64,7 +57,7 @@ class KeycloakAuthenticator:
         self._jwks_fetched_at = now
         return jwks
 
-    async def verify(self, token: str) -> KeycloakClaims:
+    async def authenticate(self, token: str) -> Principal:
         try:
             headers = jwt.get_unverified_header(token)
             jwks = await self._get_jwks()
@@ -79,7 +72,7 @@ class KeycloakAuthenticator:
         except (JWTError, KeyError, ValueError) as exc:
             raise InvalidTokenError(str(exc)) from exc
 
-        return self._to_claims(claims)
+        return self._to_principal(claims)
 
     @staticmethod
     def _find_key(jwks: dict, kid: str | None) -> dict:
@@ -89,14 +82,10 @@ class KeycloakAuthenticator:
         raise InvalidTokenError("Signing key not found in JWKS")
 
     @staticmethod
-    def _to_claims(claims: dict) -> KeycloakClaims:
+    def _to_principal(claims: dict) -> Principal:
         roles = (claims.get("realm_access") or {}).get("roles") or []
         try:
             subject = UUID(str(claims["sub"]))
         except (ValueError, KeyError) as exc:
             raise InvalidTokenError(f"Malformed sub claim: {exc}") from exc
-        return KeycloakClaims(
-            subject=subject,
-            email=claims.get("email"),
-            roles=frozenset(str(r).lower() for r in roles),
-        )
+        return Principal(user_id=subject, roles=frozenset(str(r).lower() for r in roles))

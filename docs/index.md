@@ -53,7 +53,7 @@ list of `task` targets.
 ### 3. Run the quality gates
 
 ```bash
-task check:quality       # ruff, pyright, vulture, coverage gate
+task check:quality       # ruff, pyright, vulture, bandit, coverage gate
 task check:architecture  # import-linter contracts (layer + context boundaries)
 task test:unit           # the unit tier of the test pyramid
 ```

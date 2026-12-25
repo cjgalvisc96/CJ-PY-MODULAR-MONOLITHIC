@@ -38,6 +38,7 @@ dev = [
     "pyright>=1.1.370",
     "import-linter>=2.0",
     "vulture>=2.11",
+    "bandit>=1.9",
     "atlas-provider-sqlalchemy>=0.2",  # prints the models' DDL for `task atlas:diff`
 ]
 test = [

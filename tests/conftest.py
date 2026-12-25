@@ -1,5 +1,6 @@
 """Shared fixtures: every test that needs persistence gets a throwaway SQLite database."""
 
+import os
 from typing import TYPE_CHECKING
 
 import pytest_asyncio
@@ -10,6 +11,9 @@ from todo_app.core.container import ApplicationContainer, build_container
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
+
+# Tests are always a local run, whatever environment .env describes.
+os.environ["OWNER"] = "local"
 
 
 @pytest_asyncio.fixture

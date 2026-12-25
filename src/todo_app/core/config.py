@@ -1,14 +1,17 @@
 """Application settings (Pydantic BaseSettings), sourced from .env / environment."""
 
 from functools import lru_cache
-from typing import Any, Literal
+from typing import Any, Literal, Self
 from urllib.parse import quote
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_file=".env", env_file_encoding="utf-8", extra="ignore", hide_input_in_errors=True
+    )
 
     owner: Literal["local", "dev", "prod"] = "local"  # the environment
     app_name: str = "todo-app"
@@ -20,7 +23,7 @@ class Settings(BaseSettings):
     db_port: int = 5432
     db_name: str = "todo"
     db_user: str = "todo"
-    db_password: str = "todo"
+    db_password: str = "changeme"
     db_pool_size: int = 10
     db_pool_max_overflow: int = 20
 
@@ -53,6 +56,12 @@ class Settings(BaseSettings):
     # Telemetry is exported over OTLP; it needs a collector, so it is opt-in.
     observability_enable: bool = False
     otel_exporter_otlp_endpoint: str = "http://localhost:4317"
+
+    @model_validator(mode="after")
+    def _refuse_the_development_password(self) -> Self:
+        if self.owner != "local" and self.db_password.lower().startswith("changeme"):
+            raise ValueError("DB_PASSWORD: set a real value, not the development default")
+        return self
 
     @property
     def database_dsn(self) -> str:

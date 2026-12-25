@@ -1,16 +1,16 @@
 # syntax=docker/dockerfile:1
 
-# --- Base: shared Python + uv layer -----------------------------------------
+# --- Base: shared Python layer ----------------------------------------------
 FROM docker.io/library/python:3.14-slim AS base
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     UV_PROJECT_ENVIRONMENT=/opt/venv \
     PATH="/opt/venv/bin:$PATH"
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
 WORKDIR /app
 
 # --- Builder: resolve + install runtime dependencies (cached on lockfile) ---
 FROM base AS builder
+COPY --from=ghcr.io/astral-sh/uv:0.14.0 /uv /usr/local/bin/
 COPY pyproject.toml uv.lock ./
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-default-groups --no-install-project
@@ -31,11 +31,14 @@ CMD ["todo-api"]
 
 # --- Prod: lean runtime image -----------------------------------------------
 FROM base AS prod
+# Security fixes released since the base image was built; pip is not needed at run time.
+RUN apt-get update && apt-get upgrade --yes && rm -rf /var/lib/apt/lists/* \
+    && pip uninstall --yes --root-user-action=ignore pip \
+    && useradd --create-home --uid 1000 appuser
 COPY --from=builder /opt/venv /opt/venv
-COPY --from=builder /app /app
+COPY --from=builder --chown=appuser /app /app
 # The db-init Job copies the migrations out of this image.
-COPY migrations ./migrations
-RUN useradd --create-home --uid 1000 appuser && chown -R appuser /app
+COPY --chown=appuser migrations ./migrations
 USER appuser
 EXPOSE 8000
 CMD ["todo-api"]

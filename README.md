@@ -98,8 +98,8 @@ Three rules hold everywhere, and each is enforced:
   (import-linter).
 - **Every endpoint is authenticated.** The API verifies a Keycloak access token on each request,
   and admin operations require the `admin` realm role.
-- **Quality gate.** `task check:quality` runs ruff, pyright, vulture and the test suite with a 97%
-  coverage floor.
+- **Quality gate.** `task check:quality` runs ruff, pyright, vulture, bandit and the test suite with a 97%
+  coverage floor. CI also scans the dependencies and the production image (trivy).
 
 The rationale for each decision is recorded in [`docs/adr/`](docs/adr/index.md).
 
@@ -122,7 +122,7 @@ The rationale for each decision is recorded in [`docs/adr/`](docs/adr/index.md).
 ```bash
 task test:unit            # unit tier, no Postgres or Docker needed
 task test:integration     # repositories and the HTTP API, on SQLite
-task check:all            # every gate: ruff, pyright, vulture, coverage, architecture
+task check:all            # every gate: ruff, pyright, vulture, bandit, coverage, architecture
 ```
 
 | Path | Purpose |
@@ -136,7 +136,7 @@ task check:all            # every gate: ruff, pyright, vulture, coverage, archit
 | `infra/` | Helm chart, GitOps registration, local datastores, Terraform and Terragrunt |
 | `observability/` | OpenTelemetry collector config and Grafana dashboards |
 | `docs/` | MkDocs site |
-| `.harness/` | Guidance for AI agents (roles, rules, skills); `AGENTS.md` and `.claude/` link to it |
+| `.harness/` | Guidance for AI agents (rules, skills, agents); `AGENTS.md` and `.claude/` link to it |
 
 Console scripts installed by `uv`:
 

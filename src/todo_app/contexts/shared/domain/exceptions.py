@@ -1,8 +1,8 @@
-"""Framework-agnostic domain exceptions shared across all bounded contexts."""
+"""Domain errors shared by every bounded context."""
 
 
 class DomainError(Exception):
-    pass
+    """Base of every error the domain raises."""
 
 
 class DomainValidationError(DomainError):
@@ -21,8 +21,8 @@ class ConflictError(DomainError):
 
 
 class PermissionDeniedError(DomainError):
-    pass
+    """The caller is known, but may not do this."""
 
 
 class AuthenticationError(DomainError):
-    pass
+    """The caller did not prove who they are."""

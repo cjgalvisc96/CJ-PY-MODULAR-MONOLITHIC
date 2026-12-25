@@ -30,9 +30,11 @@ One Keycloak realm (`todo`) serves the whole application. It is defined as code 
 ## In the API
 
 - `users/infrastructure/keycloak.py` verifies the JWT (JWKS fetch + cache, issuer and audience
-  checks) and returns the subject and the roles from `realm_access.roles`.
+  checks) and returns a `Principal`: the subject and the roles from `realm_access.roles`. It
+  implements the `AuthService` contract, which is all the API knows about it.
 - `presentation/api/dependencies.py` turns that into a `RequestContext` (`user_id`, `roles`).
-  `require_role("admin")` guards the admin-only endpoints.
+  `require_role("admin")` guards the admin-only endpoints. Without valid credentials the answer is
+  `401` with `WWW-Authenticate: Bearer`; without the role, `403`.
 - `GET /api/v1/auth/me` returns the identity the API resolved, which is the quickest way to check a
   token.
 

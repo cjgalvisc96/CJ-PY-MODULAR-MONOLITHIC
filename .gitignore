@@ -34,3 +34,6 @@ coverage.xml
 .DS_Store
 site/
 infra/terraform/.floci-state/
+
+# Written while task check:image scans
+.image.tar

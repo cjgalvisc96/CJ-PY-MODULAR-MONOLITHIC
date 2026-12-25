@@ -16,7 +16,8 @@ Enforced via `task test:coverage` (part of `task check:all`).
 - **Integration** (`tests/integration/`) — real repositories and the real HTTP API against a
   throwaway SQLite database (the `container` fixture in `tests/conftest.py`). No running service
   needed.
-- **Architecture** (`tests/architecture/`) — the `import-linter` contracts.
+- **Architecture** (`tests/architecture/`) — the `import-linter` contracts, and the harness: every
+  task, link and skill it names must exist.
 
 The `ai` context is tested with a **fake `LlmClient`**: no tier calls Bedrock.
 

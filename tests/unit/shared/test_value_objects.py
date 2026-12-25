@@ -24,6 +24,10 @@ class TestEntityId:
     def test_generate_is_unique(self):
         assert EntityId.generate() != EntityId.generate()
 
+    def test_ids_keep_the_order_they_were_generated_in(self):
+        ids = [EntityId.generate().value for _ in range(100)]
+        assert ids == sorted(ids)
+
     def test_from_string_roundtrip(self):
         u = uuid4()
         assert EntityId.from_string(str(u)).value == u

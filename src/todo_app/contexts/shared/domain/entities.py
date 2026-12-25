@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Self
-from uuid import UUID, uuid4
+from uuid import UUID, uuid7
 
 from todo_app.contexts.shared.domain.exceptions import DomainValidationError
 
@@ -12,7 +12,11 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class EntityId:
-    """An immutable UUID identity. Subclass per aggregate for type safety."""
+    """An immutable UUID identity. Subclass per aggregate for type safety.
+
+    The UUID is a version 7, which grows with time: rows created at the same instant keep
+    their order.
+    """
 
     value: UUID
 
@@ -22,7 +26,7 @@ class EntityId:
 
     @classmethod
     def generate(cls) -> Self:
-        return cls(uuid4())
+        return cls(uuid7())
 
     @classmethod
     def from_string(cls, raw: str) -> Self:

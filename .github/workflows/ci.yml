@@ -18,79 +18,28 @@ concurrency:
 
 # Every gate is its own job: they run in parallel and report independently, so
 # one failure never hides another. Each job runs the same Taskfile target you
-# run locally. No PostgreSQL needed: the integration tier runs on SQLite.
+# run locally. Actions are pinned by commit; Renovate updates them.
 jobs:
-  lint:
-    name: Lint (ruff)
+  gate:
+    name: ${{ matrix.gate }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        gate:
+          - check:linter
+          - check:types
+          - check:deadcode
+          - check:architecture
+          - test:coverage # on SQLite: no database needed
+          - atlas:check
+          - check:sast
+          - check:security
+          - check:image
+          - docs:build
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          enable-cache: true
-      - uses: arduino/setup-task@v2
-        with:
-          version: 3.x
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-      - run: uv sync
-      - run: task check:linter
-
-  types:
-    name: Types (pyright)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-        with:
-          enable-cache: true
-      - uses: arduino/setup-task@v2
-        with:
-          version: 3.x
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-      - run: uv sync
-      - run: task check:types
-
-  deadcode:
-    name: Dead code (vulture)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-        with:
-          enable-cache: true
-      - uses: arduino/setup-task@v2
-        with:
-          version: 3.x
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-      - run: uv sync
-      - run: task check:deadcode
-
-  architecture:
-    name: Architecture (import-linter)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-        with:
-          enable-cache: true
-      - uses: arduino/setup-task@v2
-        with:
-          version: 3.x
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-      - run: uv sync
-      - run: task check:architecture
-
-  tests:
-    name: Tests + coverage (pytest)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-        with:
-          enable-cache: true
-      - uses: arduino/setup-task@v2
-        with:
-          version: 3.x
-          repo-token: ${{ secrets.GITHUB_TOKEN }}
-      - run: uv sync
-      - run: task test:coverage
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: task ${{ matrix.gate }}

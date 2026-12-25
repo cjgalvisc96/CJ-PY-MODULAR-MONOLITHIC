@@ -29,14 +29,15 @@ services:
         condition: service_completed_successfully
     networks: [todo-app-net]
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/health').status==200 else 1)"]
+      # Fails on any error status. Without spaces, because Podman splits arguments on them.
+      test: ["CMD", "python", "-c", "__import__('urllib.request').request.urlopen('http://localhost:8000/health')"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 20s
 
   atlas:
-    image: arigaio/atlas:latest
+    image: docker.io/arigaio/atlas:1.4.8-community
     container_name: todo-app-atlas
     command: >-
       migrate apply

@@ -1,5 +1,5 @@
 # Receives OTLP from the app and fans it out:
-#   traces  -> Tempo, and -> spanmetrics, which turns database spans into per-operation metrics
+#   traces  -> Tempo, and -> span_metrics, which turns database spans into per-operation metrics
 #   metrics -> an endpoint Prometheus scrapes on :8889
 #   logs    -> Loki
 receivers:
@@ -32,39 +32,40 @@ processors:
 
 connectors:
   # Call counts and durations per span name.
-  spanmetrics:
+  span_metrics:
+    namespace: "" # plain calls_total and duration_milliseconds, which the dashboards query
     histogram:
       explicit:
         buckets: [2ms, 5ms, 10ms, 25ms, 50ms, 100ms, 250ms, 500ms, 1s, 2.5s]
     metrics_flush_interval: 15s
 
 exporters:
-  otlp/tempo:
+  otlp_grpc/tempo:
     endpoint: todo-app-tempo:4317
     tls:
       insecure: true
-  otlphttp/loki:
+  otlp_http/loki:
     endpoint: http://todo-app-loki:3100/otlp
   prometheus:
     endpoint: 0.0.0.0:8889
-    resource_to_telemetry_conversion:
-      enabled: true # service.name becomes the service_name label
+    resource_constant_labels:
+      included: ["*"] # service.name becomes the service_name label
 
 service:
   pipelines:
     traces:
       receivers: [otlp]
       processors: [memory_limiter, filter/orphan_spans, batch]
-      exporters: [otlp/tempo]
+      exporters: [otlp_grpc/tempo]
     traces/spanmetrics:
       receivers: [otlp]
       processors: [memory_limiter, filter/orphan_spans, filter/client_spans]
-      exporters: [spanmetrics]
+      exporters: [span_metrics]
     metrics:
-      receivers: [otlp, spanmetrics]
+      receivers: [otlp, span_metrics]
       processors: [memory_limiter, batch]
       exporters: [prometheus]
     logs:
       receivers: [otlp]
       processors: [memory_limiter, batch]
-      exporters: [otlphttp/loki]
+      exporters: [otlp_http/loki]

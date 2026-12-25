@@ -86,18 +86,19 @@ Installed by `uv` as console scripts (used by the container and locally):
 | Target | Purpose |
 |--------|---------|
 | `env:create` | uv venv + sync dependency groups + seed `.env` |
-| `check:linter` / `check:types` / `check:deadcode` | ruff / pyright / vulture |
-| `check:quality` | ruff + pyright + vulture + coverage gate (≥ 97%) |
+| `check:linter` / `check:types` / `check:deadcode` / `check:sast` | ruff / pyright / vulture / bandit |
+| `check:quality` | ruff + pyright + vulture + bandit + coverage gate (≥ 97%) |
 | `check:architecture` | import-linter contracts (layers + context boundaries) |
 | `check:all` | every gate: quality + architecture |
+| `check:security` / `check:image` | trivy on the repository / on the production image |
 | `test:unit` / `test:integration` / `test:coverage` | test pyramid |
 | `docker:up` / `docker:down` / `prune` / `docker:verify` | local stack lifecycle |
 | `docker:shell` / `docker:logs` | shell / logs in the running stack |
-| `atlas:migrate` / `atlas:status` / `atlas:diff` / `atlas:new` / `atlas:hash` | DB migrations (Atlas) |
+| `atlas:migrate` / `atlas:status` / `atlas:diff` / `atlas:check` / `atlas:new` / `atlas:hash` | DB migrations (Atlas) |
 | `seed:demo` | re-run the demo-data seeder |
 | `aurora:cli` / `cache:cli` | psql / valkey-cli on the datastores |
 | `terraform:*` | cloud (Terragrunt) and `ENV=local` floci provisioning |
-| `ecr:*` / `k8s:trivy` | image build/push + Helm scan |
+| `ecr:*` | image build/push |
 | `observability:up` / `observability:down` | collector, Tempo, Loki, Prometheus and Grafana |
 | `docs:serve` / `docs:build` | the mkdocs documentation site |
 | `clean:cache` | remove venv + tooling/infra caches |
@@ -105,7 +106,7 @@ Installed by `uv` as console scripts (used by the container and locally):
 ## Typical inner loop
 
 ```bash
-task check:quality        # lint + types + dead-code + coverage gate
+task check:quality        # lint + types + dead code + insecure code + coverage gate
 task check:architecture   # layer + context boundary contracts
 task test:unit            # fast feedback
 ```

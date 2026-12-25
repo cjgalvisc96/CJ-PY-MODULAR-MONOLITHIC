@@ -1,0 +1,12 @@
+name: Set up
+description: uv, Task and the locked dependencies
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        enable-cache: true
+    - uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+    # --locked: fail when uv.lock does not match pyproject.toml, instead of updating it.
+    - run: uv sync --locked
+      shell: bash

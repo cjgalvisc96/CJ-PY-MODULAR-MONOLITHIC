@@ -45,11 +45,12 @@ async def test_health_all_ok():
 
 async def test_health_reports_every_failing_dependency():
     healthy, body = await check_health(
-        _container(_DB(RuntimeError("db down")), _Cache(RuntimeError("redis down")))
+        _container(_DB(RuntimeError("secret-host")), _Cache(RuntimeError("secret-host")))
     )
     assert not healthy
     assert body["status"] == "degraded"
-    assert body["checks"] == {"database": "error: db down", "redis": "error: redis down"}
+    # the cause is logged, never shown to the caller
+    assert body["checks"] == {"database": "error", "redis": "error"}
 
 
 def test_create_app_assembles_routes_and_metadata():

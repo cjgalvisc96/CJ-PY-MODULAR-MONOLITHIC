@@ -54,8 +54,9 @@ Runs on pushes and PRs to `main`. After `uv sync` it runs, in order:
 1. `task check:linter` (ruff)
 2. `task check:types` (pyright)
 3. `task check:deadcode` (vulture)
-4. `task check:architecture` (import-linter contracts + `tests/architecture`)
-5. `task test:coverage` — unit + integration at the **≥ 97 %** gate
+4. `task check:sast` (bandit)
+5. `task check:architecture` (import-linter contracts + `tests/architecture`)
+6. `task test:coverage` — unit + integration at the **≥ 97 %** gate
 
 **No PostgreSQL or Docker is needed.** The suite is unit + integration only: the integration tier runs
 on throwaway SQLite (see [Testing](../development/testing.md)). The FastAPI presentation layer is
@@ -138,7 +139,7 @@ task gitea:ship  (push to lab Gitea main)
    │
    ci-cd.yml
    │
-   ├─ job ci ......... ruff · pyright · vulture · import-linter · coverage≥97% (unit+integration, no Postgres)
+   ├─ job ci ......... ruff · pyright · vulture · bandit · import-linter · coverage≥97% (unit+integration, no Postgres)
    │       │
    │       ▼ needs: ci
    ├─ job terraform .. fmt · validate · trivy · terragrunt apply ENV=dev (floci: ECR/Secrets/SQS-SNS/EventBridge/S3/Bedrock; EKS+VPC gated off)

@@ -1,4 +1,4 @@
-"""Print the DDL of every SQLAlchemy model — the desired schema `task atlas:diff` compares against."""
+"""Print the DDL of every SQLAlchemy model: the schema `task atlas:diff` compares against."""
 
 from atlas_provider_sqlalchemy.ddl import print_ddl
 

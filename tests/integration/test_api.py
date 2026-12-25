@@ -41,18 +41,21 @@ async def test_health_and_root(client):
 
 async def test_health_reports_degraded_database(client, container):
     async def failing_ping() -> bool:
-        raise ConnectionError("db down")
+        raise ConnectionError("cannot reach secret-host")
 
     container.shared.database().ping = failing_ping
     health = await client.get("/health")
     assert health.status_code == 503
-    assert health.json()["status"] == "degraded"
+    # the cause is logged, never shown to the caller
+    assert health.json() == {"status": "degraded", "checks": {"database": "error", "redis": "ok"}}
 
 
 async def test_every_endpoint_requires_credentials(client):
     del client.headers["X-Dev-Roles"]
     for path in (USERS, TASKS, SUGGESTIONS, "/api/v1/auth/me"):
-        assert (await client.get(path)).status_code == 401
+        refused = await client.get(path)
+        assert (refused.status_code, refused.json()["error"]) == (401, "AuthenticationError")
+        assert refused.headers["www-authenticate"] == "Bearer"
 
 
 async def test_only_admins_manage_users(client):
@@ -82,6 +85,16 @@ async def test_task_roundtrip(client):
     assert (done.json()["total"], done.json()["limit"]) == (1, 1)
 
 
+async def test_tasks_are_listed_in_the_order_they_were_created(client):
+    owner = await _register(client)
+    # Quick enough for several to get the same creation time from the database.
+    titles = [f"Task {number}" for number in range(10)]
+    for title in titles:
+        await client.post(TASKS, json={"owner_id": owner["id"], "title": title})
+    listed = (await client.get(TASKS, params={"limit": 10})).json()["items"]
+    assert [task["title"] for task in listed] == titles
+
+
 async def test_suggestion_uses_the_owners_tasks(client):
     owner = await _register(client)
     await client.post(TASKS, json={"owner_id": owner["id"], "title": "Ship"})
@@ -103,3 +116,7 @@ async def test_domain_errors_become_http_errors(client):
 
 async def test_invalid_payload_is_rejected(client):
     assert (await client.post(TASKS, json={})).status_code == 422
+    malformed = await client.post(
+        TASKS, content="{not json", headers={"content-type": "application/json"}
+    )
+    assert malformed.status_code == 422

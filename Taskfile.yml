@@ -24,7 +24,15 @@ vars:
   ECR_REGISTRY: '{{.ECR_REGISTRY | default ""}}'
   IMAGE_TAG: '{{.IMAGE_TAG | default "dev"}}'
   AWS_ENDPOINT_URL: '{{.AWS_ENDPOINT_URL | default ""}}'
-  ATLAS_IMAGE: '{{.ATLAS_IMAGE | default "arigaio/atlas:latest"}}'
+  # The Community edition (Apache 2.0).
+  # renovate: datasource=docker depName=docker.io/arigaio/atlas
+  ATLAS_VERSION: "1.4.8-community"
+  ATLAS_IMAGE: "docker.io/arigaio/atlas:{{.ATLAS_VERSION}}"
+  # One scanner for dependencies, secrets, the image and its build file.
+  # renovate: datasource=docker depName=docker.io/aquasec/trivy
+  TRIVY_VERSION: "0.77.0"
+  TRIVY: "docker run --rm -v trivy-cache:/root/.cache -v $PWD:/src:ro -w /src docker.io/aquasec/trivy:{{.TRIVY_VERSION}}"
+  TRIVY_FLAGS: "--quiet --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1"
   ATLAS_NET: '{{.PROJECT}}-net'
   OBS_COMPOSE: '{{.COMPOSE}} -f observability/compose.yml'
   DB_URL: '{{.DB_URL | default "postgres://todo:todopassword@floci-rds-todo-aurora:5432/todo?sslmode=disable"}}'
@@ -89,12 +97,34 @@ tasks:
       - "{{.PY}} lint-imports"
       - "{{.PY}} pytest tests/architecture -q -n0 -p no:randomly"
 
+  check:sast:
+    desc: Look for insecure Python code — injection, weak crypto, unsafe calls (bandit)
+    cmds:
+      - "{{.PY}} bandit --quiet --recursive {{.SRC}}"
+
+  check:security:
+    desc: Scan dependencies for known vulnerabilities, and the files for secrets and misconfiguration (trivy)
+    cmds:
+      - "{{.TRIVY}} fs {{.TRIVY_FLAGS}} --scanners vuln,secret --skip-dirs .venv --skip-files .env ."
+      # Not here: Terraform has its own gate and exceptions (terraform:trivy), and the
+      # dependencies are throwaway datastores for the local lab.
+      - "{{.TRIVY}} fs {{.TRIVY_FLAGS}} --scanners misconfig --skip-dirs .venv,infra/terraform,infra/k8s/dependencies ."
+
+  check:image:
+    desc: Build the production image and scan it (trivy)
+    cmds:
+      - defer: rm -f .image.tar
+      - docker build --file Dockerfile --target prod --tag local/todo-app:prod .
+      - docker save --output .image.tar local/todo-app:prod
+      - "{{.TRIVY}} image {{.TRIVY_FLAGS}} --scanners vuln --input .image.tar"
+
   check:quality:
-    desc: Full quality gate — lint, types, dead code, coverage threshold
+    desc: Full quality gate — lint, types, dead code, insecure code, coverage threshold
     cmds:
       - task: check:linter
       - task: check:types
       - task: check:deadcode
+      - task: check:sast
       - task: test:coverage
 
   check:all:
@@ -667,6 +697,17 @@ tasks:
           --dev-url "postgres://postgres:dev@localhost:5432/postgres?sslmode=disable"
       - echo "Review the new file under migrations/versions/ before committing."
 
+  atlas:check:
+    desc: Fail when the models have changes that no migration covers
+    cmds:
+      - |
+        before=$(ls migrations/versions | wc -l)
+        task atlas:diff NAME=uncovered_change
+        [ "$(ls migrations/versions | wc -l)" = "$before" ] || {
+          echo "The models have changes that no migration covers: review and commit the one just generated."
+          exit 1
+        }
+
   atlas:new:
     desc: 'Create a new empty versioned migration to hand-edit (NAME=add_something)'
     preconditions:
@@ -759,8 +800,10 @@ tasks:
       - "{{.COMPOSE}} logs -f app"
 
   docker:down:
-    desc: Stop and remove containers, then clean caches
+    desc: Stop and remove containers, the observability stack included, then clean caches
     cmds:
+      # First, because it uses the network that the main stack owns.
+      - "{{.OBS_COMPOSE}} down 2>/dev/null || true"
       - "{{.COMPOSE}} down"
       - task: clean:cache
 
@@ -772,7 +815,7 @@ tasks:
         set -e
         ids=$(docker ps -aq --filter "name=todo-app" 2>/dev/null || true)
         [ -n "$ids" ]  && { docker rm -f $ids >/dev/null;        echo "containers removed: $(echo $ids | wc -w)"; }  || true
-        imgs=$(docker images --format '{{"{{"}}.Repository{{"}}"}}:{{"{{"}}.Tag{{"}}"}}' 2>/dev/null | grep -E '(^|/)todo-app:|^arigaio/atlas:' | grep -v 'gitops/todo-app' || true)
+        imgs=$(docker images --format '{{"{{"}}.Repository{{"}}"}}:{{"{{"}}.Tag{{"}}"}}' 2>/dev/null | grep -E '(^|/)todo-app:|^(docker.io/)?arigaio/atlas:' | grep -v 'gitops/todo-app' || true)
         [ -n "$imgs" ] && { docker rmi -f $imgs >/dev/null 2>&1;  echo "images removed: $(echo "$imgs" | wc -l)"; }    || true
         vols=$(docker volume ls -q --filter "name=todo-app" 2>/dev/null || true)
         [ -n "$vols" ] && { docker volume rm $vols >/dev/null;    echo "volumes removed: $(echo $vols | wc -w)"; }     || true

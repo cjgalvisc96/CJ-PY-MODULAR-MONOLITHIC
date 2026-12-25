@@ -4,10 +4,10 @@ from types import SimpleNamespace
 from uuid import uuid4
 
 import pytest
-from fastapi import HTTPException
 
 from todo_app.contexts.shared.application.request_context import RequestContext
-from todo_app.contexts.shared.domain.exceptions import AuthenticationError
+from todo_app.contexts.shared.contracts.users import Principal
+from todo_app.contexts.shared.domain.exceptions import AuthenticationError, PermissionDeniedError
 from todo_app.presentation.api.dependencies import (
     _bearer_token,
     get_container,
@@ -42,8 +42,8 @@ def test_bearer_token_parsing(header, expected):
     assert _bearer_token(header) == expected
 
 
-def _container_with_auth(authenticator):
-    return SimpleNamespace(users=SimpleNamespace(authenticator=lambda: authenticator))
+def _container_with_auth(auth_service):
+    return SimpleNamespace(users=SimpleNamespace(auth_service=lambda: auth_service))
 
 
 def _request(authorization: str | None = None) -> SimpleNamespace:
@@ -54,9 +54,9 @@ async def test_bearer_token_path_returns_verified_identity():
     subject = uuid4()
 
     class _Auth:
-        async def verify(self, token):
+        async def authenticate(self, token):
             assert token == "good.token"
-            return SimpleNamespace(subject=subject, roles=frozenset({"admin"}))
+            return Principal(user_id=subject, roles=frozenset({"admin"}))
 
     ctx = await get_request_context(
         request=_request("Bearer good.token"),
@@ -68,19 +68,18 @@ async def test_bearer_token_path_returns_verified_identity():
     assert ctx.has_role("admin")
 
 
-async def test_invalid_bearer_token_raises_401():
+async def test_invalid_bearer_token_is_not_authenticated():
     class _Auth:
-        async def verify(self, token):
+        async def authenticate(self, token):
             raise AuthenticationError("expired")
 
-    with pytest.raises(HTTPException) as ei:
+    with pytest.raises(AuthenticationError):
         await get_request_context(
             request=_request("Bearer bad"),
             x_dev_roles=None,
             container=_container_with_auth(_Auth()),
             settings=SimpleNamespace(debug=False),
         )
-    assert ei.value.status_code == 401
 
 
 async def test_debug_dev_roles_header_builds_context():
@@ -95,25 +94,23 @@ async def test_debug_dev_roles_header_builds_context():
 
 
 async def test_dev_roles_header_is_ignored_outside_debug():
-    with pytest.raises(HTTPException) as ei:
+    with pytest.raises(AuthenticationError):
         await get_request_context(
             request=_request(),
             x_dev_roles="admin",
             container=SimpleNamespace(),
             settings=SimpleNamespace(debug=False),
         )
-    assert ei.value.status_code == 401
 
 
-async def test_no_credentials_raises_401():
-    with pytest.raises(HTTPException) as ei:
+async def test_no_credentials_is_not_authenticated():
+    with pytest.raises(AuthenticationError):
         await get_request_context(
             request=_request(),
             x_dev_roles=None,
             container=SimpleNamespace(),
             settings=SimpleNamespace(debug=True),
         )
-    assert ei.value.status_code == 401
 
 
 def test_require_role_allows_and_denies():
@@ -122,6 +119,5 @@ def test_require_role_allows_and_denies():
     assert checker(admin) is admin
 
     member = RequestContext(roles=frozenset({"member"}))
-    with pytest.raises(HTTPException) as ei:
+    with pytest.raises(PermissionDeniedError):
         checker(member)
-    assert ei.value.status_code == 403

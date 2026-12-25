@@ -65,7 +65,6 @@ def _make_token(priv_pem, **overrides):
         "aud": CLIENT,
         "iss": ISSUER,
         "realm_access": {"roles": ["Admin", "offline_access"]},
-        "email": "a@b.com",
     }
     claims.update(overrides)
     return jwt.encode(claims, priv_pem, algorithm="RS256", headers={"kid": "test-kid"})
@@ -83,20 +82,19 @@ def _authenticator(jwks):
 pytestmark = pytest.mark.asyncio
 
 
-async def test_verify_valid_token(keypair):
+async def test_a_valid_token_names_its_user(keypair):
     priv, jwks = keypair
     subject = str(uuid4())
-    claims = await _authenticator(jwks).verify(_make_token(priv, sub=subject))
-    assert str(claims.subject) == subject
-    assert "admin" in claims.roles
-    assert claims.email == "a@b.com"
+    principal = await _authenticator(jwks).authenticate(_make_token(priv, sub=subject))
+    assert str(principal.user_id) == subject
+    assert "admin" in principal.roles
 
 
 async def test_jwks_is_cached(keypair):
     priv, jwks = keypair
     auth = _authenticator(jwks)
-    await auth.verify(_make_token(priv))
-    await auth.verify(_make_token(priv))
+    await auth.authenticate(_make_token(priv))
+    await auth.authenticate(_make_token(priv))
     assert auth._http.calls == 1
 
 
@@ -104,7 +102,7 @@ async def test_wrong_audience_rejected(keypair):
     priv, jwks = keypair
     token = _make_token(priv, aud="someone-else")
     with pytest.raises(InvalidTokenError):
-        await _authenticator(jwks).verify(token)
+        await _authenticator(jwks).authenticate(token)
 
 
 async def test_unknown_kid_rejected(keypair):
@@ -116,28 +114,28 @@ async def test_unknown_kid_rejected(keypair):
         headers={"kid": "other-kid"},
     )
     with pytest.raises(InvalidTokenError):
-        await _authenticator(jwks).verify(token)
+        await _authenticator(jwks).authenticate(token)
 
 
 async def test_malformed_subject_rejected(keypair):
     priv, jwks = keypair
     token = _make_token(priv, sub="not-a-uuid")
     with pytest.raises(InvalidTokenError):
-        await _authenticator(jwks).verify(token)
+        await _authenticator(jwks).authenticate(token)
 
 
 async def test_audience_list_containing_client_is_accepted(keypair):
     priv, jwks = keypair
     token = _make_token(priv, aud=["account", CLIENT])
-    claims = await _authenticator(jwks).verify(token)
-    assert "admin" in claims.roles
+    principal = await _authenticator(jwks).authenticate(token)
+    assert "admin" in principal.roles
 
 
 async def test_token_without_realm_roles_has_no_roles(keypair):
     priv, jwks = keypair
     token = _make_token(priv, realm_access=None)
-    claims = await _authenticator(jwks).verify(token)
-    assert claims.roles == frozenset()
+    principal = await _authenticator(jwks).authenticate(token)
+    assert principal.roles == frozenset()
 
 
 async def test_public_issuer_override_is_enforced(keypair):
@@ -146,6 +144,6 @@ async def test_public_issuer_override_is_enforced(keypair):
     auth = KeycloakAuthenticator(
         server_url=SERVER, realm=REALM, client_id=CLIENT, issuer=public, http_client=_FakeHttp(jwks)
     )
-    assert (await auth.verify(_make_token(priv, iss=public))).email == "a@b.com"
+    assert "admin" in (await auth.authenticate(_make_token(priv, iss=public))).roles
     with pytest.raises(InvalidTokenError):
-        await auth.verify(_make_token(priv))
+        await auth.authenticate(_make_token(priv))

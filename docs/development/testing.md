@@ -25,7 +25,8 @@ flowchart TB
   HTTP API (requests through the ASGI app), on a throwaway SQLite database.
 - **Architecture** (`tests/architecture/`) — `import-linter`-backed tests asserting layer
   boundaries and context isolation, including the rule that only `container.py` may import across
-  all three layers of a context. See [Governance](governance.md).
+  all three layers of a context. They also check that every task, link and skill the documentation
+  and `.harness/` name exists. See [Governance](governance.md).
 
 The whole suite is **Postgres- and Docker-free**, in CI too.
 
